@@ -53,9 +53,19 @@ and cost tracking come from one place. Everything runs locally; tests and CI use
    ```bash
    curl -F file=@README.md http://127.0.0.1:8710/documents -H "Authorization: Bearer <collection key>"
    uv run footnote read README.md
+   uv run footnote chunk README.md
    ```
 
 Settings come from `FOOTNOTE_*` environment variables or a `.env` file; see `.env.example`.
+
+## Chunking
+
+Documents are split into chunks of about 400 tokens (at most 512, estimated as characters / 3) with 60 tokens of
+overlap. The default `structured` method follows the document: Markdown headings start new chunks and give each
+chunk a heading path such as `LedgerPay > Design > Locking`, paragraphs and list items are kept whole, long
+paragraphs are split between lines and then sentences, code blocks are never split, and PDF chunks keep their page
+numbers. The `fixed` method cuts every 400 tokens without looking and exists as a baseline for the measurements
+(`FOOTNOTE_CHUNKER=fixed`).
 
 ## API so far
 

@@ -1,7 +1,9 @@
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from footnote.ingest.chunking import ChunkingOptions, Method
 
 LogLevel = Literal["debug", "info", "warning", "error"]
 
@@ -20,3 +22,21 @@ class Settings(DatabaseSettings):
     admin_key: SecretStr | None = Field(default=None, min_length=16)
 
     max_upload_bytes: int = Field(default=20 * 1024 * 1024, ge=1)
+
+    chunker: Method = "structured"
+    chunk_target_tokens: int = 400
+    chunk_max_tokens: int = 512
+    chunk_overlap_tokens: int = 60
+
+    @model_validator(mode="after")
+    def check_chunk_sizes(self) -> Self:
+        self.chunking()
+        return self
+
+    def chunking(self) -> ChunkingOptions:
+        return ChunkingOptions(
+            method=self.chunker,
+            target_tokens=self.chunk_target_tokens,
+            max_tokens=self.chunk_max_tokens,
+            overlap_tokens=self.chunk_overlap_tokens,
+        )

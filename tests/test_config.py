@@ -31,6 +31,9 @@ def test_environment_variables_override_defaults(monkeypatch: pytest.MonkeyPatch
         ("FOOTNOTE_PORT", "eighty"),
         ("FOOTNOTE_PORT", "70000"),
         ("FOOTNOTE_LOG_LEVEL", "verbose"),
+        ("FOOTNOTE_CHUNKER", "smart"),
+        ("FOOTNOTE_CHUNK_OVERLAP_TOKENS", "400"),
+        ("FOOTNOTE_CHUNK_TARGET_TOKENS", "600"),
     ],
 )
 def test_invalid_values_stop_the_app_from_starting(
@@ -48,3 +51,14 @@ def test_the_admin_key_is_optional_but_long_when_given(monkeypatch: pytest.Monke
     monkeypatch.setenv("FOOTNOTE_ADMIN_KEY", "short")
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
+
+
+def test_chunking_defaults_follow_the_spec() -> None:
+    options = Settings(_env_file=None).chunking()
+
+    assert (options.method, options.target_tokens, options.max_tokens, options.overlap_tokens) == (
+        "structured",
+        400,
+        512,
+        60,
+    )

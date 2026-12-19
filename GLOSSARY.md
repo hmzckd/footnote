@@ -12,6 +12,10 @@
 | **Text layer** | The text a PDF carries next to its drawing. Scanned PDFs are only pictures and have none, so Footnote cannot read them. |
 | **Ingestion** | Everything that happens to a document before it can be searched: reading its text, chunking it and embedding the chunks. |
 | **Chunk** | A passage of a document, a few hundred tokens long, that is stored, searched and cited on its own. |
+| **Structured chunking** | Splitting along the document's own structure: headings, paragraphs, lines, sentences; code blocks stay whole. |
+| **Fixed chunking** | Cutting every N tokens regardless of content. Footnote keeps it only as a baseline to measure against. |
+| **Overlap** | The end of one chunk repeated at the start of the next, so a thought cut at a boundary is still whole in one of them. |
+| **Heading path** | The headings above a chunk, joined with `>`, for example `LedgerPay > Design > Locking`. |
 | **Embedding** | A list of numbers that stands for the meaning of a text. Texts with similar meaning have embeddings that are close to each other. |
 | **Vector search** | Finding the chunks whose embeddings are closest to the question's embedding. It matches meaning, even with different words. |
 | **Full-text search** | Finding the chunks that contain the question's words. It matches exact terms such as names and error codes. |
