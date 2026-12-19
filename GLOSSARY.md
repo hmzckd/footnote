@@ -16,7 +16,11 @@
 | **Fixed chunking** | Cutting every N tokens regardless of content. Footnote keeps it only as a baseline to measure against. |
 | **Overlap** | The end of one chunk repeated at the start of the next, so a thought cut at a boundary is still whole in one of them. |
 | **Heading path** | The headings above a chunk, joined with `>`, for example `LedgerPay > Design > Locking`. |
+| **Worker** | The `footnote worker` process that turns queued documents into chunks and embeddings. Several can run at once. |
+| **Lease** | The time until which a worker owns a document it took (`locked_until`). Only the lease holder may write the result. |
+| **SKIP LOCKED** | A PostgreSQL option that makes a query pass over rows another transaction has locked, so workers never wait for or share a document. |
 | **Embedding** | A list of numbers that stands for the meaning of a text. Texts with similar meaning have embeddings that are close to each other. |
+| **HNSW** | The approximate nearest-neighbour index pgvector uses for embeddings: fast, but it may miss a close vector. |
 | **Vector search** | Finding the chunks whose embeddings are closest to the question's embedding. It matches meaning, even with different words. |
 | **Full-text search** | Finding the chunks that contain the question's words. It matches exact terms such as names and error codes. |
 | **Hybrid search** | Running vector and full-text search together and merging the two result lists. |

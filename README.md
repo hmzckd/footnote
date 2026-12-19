@@ -30,13 +30,15 @@ and cost tracking come from one place. Everything runs locally; tests and CI use
    docker compose up -d
    ```
 
-3. Copy `.env.example` to `.env` and set `FOOTNOTE_ADMIN_KEY` to a long random string.
-4. Install the dependencies, create the tables and start the API:
+3. Copy `.env.example` to `.env`, set `FOOTNOTE_ADMIN_KEY` to a long random string and `FOOTNOTE_SWITCHYARD_KEY`
+   to a Switchyard key that may use the `embed` alias (Switchyard runs on port 8700).
+4. Install the dependencies, create the tables, and start the API and a worker in two terminals:
 
    ```bash
    uv sync
    uv run alembic upgrade head
    uv run footnote api
+   uv run footnote worker
    ```
 
 5. Create a collection with the admin key and check its key:
@@ -57,6 +59,17 @@ and cost tracking come from one place. Everything runs locally; tests and CI use
    ```
 
 Settings come from `FOOTNOTE_*` environment variables or a `.env` file; see `.env.example`.
+
+## Processing documents
+
+An upload only stores the file and queues it. `footnote worker` takes queued documents one at a time with
+`FOR UPDATE SKIP LOCKED`, so any number of workers can run side by side without taking the same document. It reads
+the file, chunks it, sends the chunks to Switchyard's `embed` alias in batches of 32 (1,024-dimension vectors), and
+writes the chunks and the document's `ready` status in one transaction. A document that cannot be read, or whose
+embeddings fail, becomes `failed` with the reason in `error`.
+
+Each chunk is stored with its embedding (pgvector HNSW index, cosine distance) and a generated `tsvector` for
+full-text search (GIN index). The heading path is embedded together with the chunk's text.
 
 ## Chunking
 

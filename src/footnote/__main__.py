@@ -1,16 +1,22 @@
 import argparse
+import asyncio
 import logging
 import sys
 from collections.abc import Sequence
+from datetime import timedelta
 from pathlib import Path
 
 import uvicorn
 
 from footnote.app import create_app
 from footnote.config import Settings
+from footnote.db.session import create_engine, session_factory
 from footnote.ingest.chunking import Chunk, chunk_pages
 from footnote.ingest.readers import NoText, Page, UnreadableDocument, read_document
 from footnote.ingest.types import EmptyDocument, UnsupportedType, detect_type
+from footnote.models.switchyard import SwitchyardClient
+from footnote.worker.queue import DocumentQueue
+from footnote.worker.worker import Worker
 
 FILE_ERRORS = (EmptyDocument, UnsupportedType, UnreadableDocument, NoText, OSError)
 
@@ -19,6 +25,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="footnote")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("api", help="serve the HTTP API")
+    commands.add_parser("worker", help="process queued documents")
     read = commands.add_parser("read", help="print the text Footnote reads from a file")
     read.add_argument("path", type=Path)
     chunk = commands.add_parser("chunk", help="print the chunks Footnote makes from a file")
@@ -34,6 +41,33 @@ def serve_api(settings: Settings) -> None:
         port=settings.port,
         log_level=settings.log_level,
     )
+
+
+async def run_worker(settings: Settings) -> None:
+    if not settings.switchyard_key.get_secret_value():
+        raise SystemExit(
+            "Set FOOTNOTE_SWITCHYARD_KEY to a Switchyard key that may use the embed alias."
+        )
+    engine = create_engine(settings.database_url)
+    embedder = SwitchyardClient(
+        base_url=settings.switchyard_url,
+        api_key=settings.switchyard_key.get_secret_value(),
+        embedding_model=settings.embedding_model,
+        timeout_seconds=settings.model_timeout_seconds,
+    )
+    queue = DocumentQueue(session_factory(engine), timedelta(seconds=settings.worker_lease_seconds))
+    worker = Worker(
+        queue,
+        embedder,
+        settings.chunking(),
+        batch_size=settings.embedding_batch_size,
+        poll_seconds=settings.worker_poll_seconds,
+    )
+    try:
+        await worker.run_forever()
+    finally:
+        await embedder.close()
+        await engine.dispose()
 
 
 def load_pages(path: Path) -> tuple[list[Page], str]:
@@ -97,8 +131,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         level=settings.log_level.upper(),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
     if args.command == "api":
         serve_api(settings)
+    elif args.command == "worker":
+        try:
+            asyncio.run(run_worker(settings))
+        except KeyboardInterrupt:
+            logging.getLogger(__name__).info("worker stopped")
 
 
 if __name__ == "__main__":

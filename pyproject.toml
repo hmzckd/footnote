@@ -7,6 +7,8 @@ requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
     "fastapi>=0.168",
+    "openai>=3.74.1",
+    "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16",
     "pypdf>=7.4.2",

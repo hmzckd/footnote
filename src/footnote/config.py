@@ -23,6 +23,15 @@ class Settings(DatabaseSettings):
 
     max_upload_bytes: int = Field(default=20 * 1024 * 1024, ge=1)
 
+    switchyard_url: str = "http://127.0.0.1:8700/v1"
+    switchyard_key: SecretStr = SecretStr("")
+    embedding_model: str = "embed"
+    embedding_batch_size: int = Field(default=32, ge=1, le=256)
+    model_timeout_seconds: float = Field(default=60.0, gt=0)
+
+    worker_poll_seconds: float = Field(default=1.0, gt=0)
+    worker_lease_seconds: int = Field(default=600, ge=1)
+
     chunker: Method = "structured"
     chunk_target_tokens: int = 400
     chunk_max_tokens: int = 512

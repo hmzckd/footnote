@@ -1,0 +1,78 @@
+import asyncio
+import hashlib
+import math
+import random
+import re
+from dataclasses import dataclass, field
+from functools import lru_cache
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+DIMENSIONS = 1024
+WORD = re.compile(r"\w+")
+
+
+@lru_cache(maxsize=50_000)
+def word_vector(word: str, dimensions: int) -> tuple[float, ...]:
+    seed = int.from_bytes(hashlib.sha256(word.encode()).digest()[:8], "big")
+    generator = random.Random(seed)
+    return tuple(generator.gauss(0.0, 1.0) for _ in range(dimensions))
+
+
+def embedding(text: str, dimensions: int = DIMENSIONS) -> list[float]:
+    vector = [0.0] * dimensions
+    for word in WORD.findall(text.lower()):
+        for index, value in enumerate(word_vector(word, dimensions)):
+            vector[index] += value
+    length = math.sqrt(sum(value * value for value in vector)) or 1.0
+    return [value / length for value in vector]
+
+
+@dataclass
+class FakeOpenAI:
+    dimensions: int = DIMENSIONS
+    delay_seconds: float = 0.0
+    failures: list[int] = field(default_factory=list)
+    requests: list[dict[str, Any]] = field(default_factory=list)
+    on_embed: Any = None
+
+    def app(self) -> FastAPI:
+        app = FastAPI()
+
+        @app.post("/v1/embeddings")
+        async def embeddings(request: Request) -> JSONResponse:
+            body = await request.json()
+            body["authorization"] = request.headers.get("authorization")
+            self.requests.append(body)
+            if self.delay_seconds:
+                await asyncio.sleep(self.delay_seconds)
+            if self.on_embed is not None:
+                await self.on_embed(body)
+            if self.failures:
+                status = self.failures.pop(0)
+                return JSONResponse({"error": {"message": "fake failure"}}, status_code=status)
+            texts = body["input"] if isinstance(body["input"], list) else [body["input"]]
+            data = [
+                {
+                    "object": "embedding",
+                    "index": index,
+                    "embedding": embedding(text, self.dimensions),
+                }
+                for index, text in enumerate(texts)
+            ]
+            tokens = sum(len(text) // 3 for text in texts)
+            return JSONResponse(
+                {
+                    "object": "list",
+                    "data": data,
+                    "model": body["model"],
+                    "usage": {"prompt_tokens": tokens, "total_tokens": tokens},
+                }
+            )
+
+        return app
+
+    def embedded_texts(self) -> list[str]:
+        return [text for request in self.requests for text in request["input"]]

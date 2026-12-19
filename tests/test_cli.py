@@ -5,8 +5,9 @@ import pytest
 from footnote.__main__ import main, parse_args
 
 
-def test_api_is_a_command() -> None:
-    assert parse_args(["api"]).command == "api"
+@pytest.mark.parametrize("command", ["api", "worker"])
+def test_api_and_worker_are_commands(command: str) -> None:
+    assert parse_args([command]).command == command
 
 
 @pytest.mark.parametrize("argv", [[], ["serve"]])
@@ -61,3 +62,10 @@ def test_a_file_that_cannot_be_read_exits_with_1(
 
     assert stopped.value.code == 1
     assert "UnsupportedType" in capsys.readouterr().err
+
+
+def test_the_worker_needs_a_switchyard_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FOOTNOTE_SWITCHYARD_KEY", "")
+
+    with pytest.raises(SystemExit, match="FOOTNOTE_SWITCHYARD_KEY"):
+        main(["worker"])
