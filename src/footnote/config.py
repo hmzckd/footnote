@@ -18,3 +18,5 @@ class Settings(DatabaseSettings):
     log_level: LogLevel = "info"
 
     admin_key: SecretStr | None = Field(default=None, min_length=16)
+
+    max_upload_bytes: int = Field(default=20 * 1024 * 1024, ge=1)

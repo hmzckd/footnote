@@ -7,6 +7,9 @@
 | **Collection key** | The secret a collection's users send as `Authorization: Bearer fn_...`. Footnote stores only its SHA-256 and shows it once, when the collection is created. |
 | **Admin key** | The secret from `FOOTNOTE_ADMIN_KEY` that may create collections. Without it the admin API is closed. |
 | **Document** | One uploaded file (Markdown, text or PDF) and its processing status. |
+| **Document status** | `queued` (waiting to be processed), `processing`, `ready` (searchable) or `failed` (with an error). |
+| **Content hash** | The SHA-256 of a file's bytes. The same content uploaded twice to one collection is stored once. |
+| **Text layer** | The text a PDF carries next to its drawing. Scanned PDFs are only pictures and have none, so Footnote cannot read them. |
 | **Ingestion** | Everything that happens to a document before it can be searched: reading its text, chunking it and embedding the chunks. |
 | **Chunk** | A passage of a document, a few hundred tokens long, that is stored, searched and cited on its own. |
 | **Embedding** | A list of numbers that stands for the meaning of a text. Texts with similar meaning have embeddings that are close to each other. |

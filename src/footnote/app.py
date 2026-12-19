@@ -4,18 +4,21 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from footnote import __version__
-from footnote.api import collections, health
+from footnote.api import collections, documents, health
 from footnote.api.errors import register_error_handlers
 from footnote.collections.store import CollectionStore
 from footnote.config import Settings
 from footnote.db.session import create_engine, session_factory
+from footnote.documents.store import DocumentStore
 
 
 def create_app(settings: Settings) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_engine(settings.database_url)
-        app.state.collections = CollectionStore(session_factory(engine))
+        sessions = session_factory(engine)
+        app.state.collections = CollectionStore(sessions)
+        app.state.documents = DocumentStore(sessions)
         try:
             yield
         finally:
@@ -26,4 +29,5 @@ def create_app(settings: Settings) -> FastAPI:
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(collections.router)
+    app.include_router(documents.router)
     return app

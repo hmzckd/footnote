@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pytest
@@ -48,14 +49,27 @@ def database_settings(database_url: str) -> Settings:
     return Settings(_env_file=None, database_url=database_url, admin_key=SecretStr(ADMIN_KEY))
 
 
-@pytest.fixture
-async def api(database_settings: Settings, engine: AsyncEngine) -> AsyncIterator[AsyncClient]:
-    app: FastAPI = create_app(database_settings)
+@asynccontextmanager
+async def client_for(settings: Settings) -> AsyncIterator[AsyncClient]:
+    app: FastAPI = create_app(settings)
     async with (
         app.router.lifespan_context(app),
         AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client,
     ):
         yield client
+
+
+@pytest.fixture
+async def api(database_settings: Settings, engine: AsyncEngine) -> AsyncIterator[AsyncClient]:
+    async with client_for(database_settings) as client:
+        yield client
+
+
+async def new_collection(api: AsyncClient, name: str) -> str:
+    response = await api.post("/collections", json={"name": name}, headers=admin())
+    assert response.status_code == 201
+    key: str = response.json()["key"]
+    return key
 
 
 def admin() -> dict[str, str]:

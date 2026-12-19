@@ -44,3 +44,19 @@ def conflict(code: str, detail: str) -> Problem:
 
 def invalid_request(errors: list[dict[str, str]]) -> Problem:
     return Problem(422, "invalid_request", "The request is not valid.", extra={"errors": errors})
+
+
+def not_found(code: str, detail: str) -> Problem:
+    return Problem(404, code, detail)
+
+
+def too_large(limit: int) -> Problem:
+    return Problem(413, "document_too_large", f"Files may be at most {limit} bytes.")
+
+
+def unsupported_type(detail: str) -> Problem:
+    return Problem(415, "unsupported_type", detail)
+
+
+def unprocessable(code: str, detail: str) -> Problem:
+    return Problem(422, code, detail)
