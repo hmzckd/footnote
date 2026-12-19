@@ -1,0 +1,39 @@
+import pytest
+from pydantic import ValidationError
+
+from footnote.config import Settings
+
+
+def test_defaults_match_the_documented_local_setup() -> None:
+    settings = Settings(_env_file=None)
+
+    assert settings.host == "127.0.0.1"
+    assert settings.port == 8710
+    assert settings.log_level == "info"
+
+
+def test_environment_variables_override_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FOOTNOTE_PORT", "9010")
+    monkeypatch.setenv("FOOTNOTE_LOG_LEVEL", "debug")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.port == 9010
+    assert settings.log_level == "debug"
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("FOOTNOTE_PORT", "eighty"),
+        ("FOOTNOTE_PORT", "70000"),
+        ("FOOTNOTE_LOG_LEVEL", "verbose"),
+    ],
+)
+def test_invalid_values_stop_the_app_from_starting(
+    monkeypatch: pytest.MonkeyPatch, name: str, value: str
+) -> None:
+    monkeypatch.setenv(name, value)
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)

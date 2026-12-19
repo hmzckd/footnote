@@ -1,0 +1,18 @@
+# Glossary
+
+| Term | Meaning |
+|---|---|
+| **RAG** | Retrieval-augmented generation: find the passages that fit a question first, then let a model answer from those passages only. |
+| **Collection** | A separate set of documents with its own key. A search never crosses collections. |
+| **Document** | One uploaded file (Markdown, text or PDF) and its processing status. |
+| **Ingestion** | Everything that happens to a document before it can be searched: reading its text, chunking it and embedding the chunks. |
+| **Chunk** | A passage of a document, a few hundred tokens long, that is stored, searched and cited on its own. |
+| **Embedding** | A list of numbers that stands for the meaning of a text. Texts with similar meaning have embeddings that are close to each other. |
+| **Vector search** | Finding the chunks whose embeddings are closest to the question's embedding. It matches meaning, even with different words. |
+| **Full-text search** | Finding the chunks that contain the question's words. It matches exact terms such as names and error codes. |
+| **Hybrid search** | Running vector and full-text search together and merging the two result lists. |
+| **Reranking** | Scoring each candidate chunk against the question with a model that reads both together, then keeping the best few. |
+| **Citation** | A `[n]` marker in an answer that points to the chunk the sentence came from. |
+| **Grounded answer** | An answer whose statements come from the cited chunks and not from the model's own memory. |
+| **Switchyard** | The LLM gateway that every model call goes through. |
+| **Token** | The unit models read and write. A word is usually one to three tokens. |
