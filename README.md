@@ -30,22 +30,39 @@ and cost tracking come from one place. Everything runs locally; tests and CI use
    docker compose up -d
    ```
 
-3. Install the dependencies and start the API:
+3. Copy `.env.example` to `.env` and set `FOOTNOTE_ADMIN_KEY` to a long random string.
+4. Install the dependencies, create the tables and start the API:
 
    ```bash
    uv sync
+   uv run alembic upgrade head
    uv run footnote api
    ```
 
-4. Check it:
+5. Create a collection with the admin key and check its key:
 
    ```bash
-   curl http://127.0.0.1:8710/health
+   curl -X POST http://127.0.0.1:8710/collections \
+     -H "Authorization: Bearer $FOOTNOTE_ADMIN_KEY" \
+     -H "Content-Type: application/json" -d '{"name": "portfolio"}'
+   curl http://127.0.0.1:8710/collections/me -H "Authorization: Bearer <collection key>"
    ```
 
 Settings come from `FOOTNOTE_*` environment variables or a `.env` file; see `.env.example`.
 
+## API so far
+
+| Endpoint | Key | Purpose |
+|---|---|---|
+| `POST /collections` | admin | Create a collection; the response holds its key, shown only once |
+| `GET /collections/me` | collection | The collection the key belongs to |
+| `GET /health` | none | Liveness |
+
+Errors are RFC 9457 problem details (`application/problem+json`) with a machine-readable `code`.
+
 ## Checks
+
+The database tests start PostgreSQL with Testcontainers, so Docker must be running.
 
 ```bash
 uv run ruff check

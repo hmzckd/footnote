@@ -4,6 +4,8 @@
 |---|---|
 | **RAG** | Retrieval-augmented generation: find the passages that fit a question first, then let a model answer from those passages only. |
 | **Collection** | A separate set of documents with its own key. A search never crosses collections. |
+| **Collection key** | The secret a collection's users send as `Authorization: Bearer fn_...`. Footnote stores only its SHA-256 and shows it once, when the collection is created. |
+| **Admin key** | The secret from `FOOTNOTE_ADMIN_KEY` that may create collections. Without it the admin API is closed. |
 | **Document** | One uploaded file (Markdown, text or PDF) and its processing status. |
 | **Ingestion** | Everything that happens to a document before it can be searched: reading its text, chunking it and embedding the chunks. |
 | **Chunk** | A passage of a document, a few hundred tokens long, that is stored, searched and cited on its own. |
@@ -16,3 +18,4 @@
 | **Grounded answer** | An answer whose statements come from the cited chunks and not from the model's own memory. |
 | **Switchyard** | The LLM gateway that every model call goes through. |
 | **Token** | The unit models read and write. A word is usually one to three tokens. |
+| **Problem details** | The error format of RFC 9457: a JSON body with `type`, `title`, `status`, `detail` and Footnote's own `code`. |

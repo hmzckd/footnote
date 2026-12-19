@@ -10,6 +10,9 @@ def test_defaults_match_the_documented_local_setup() -> None:
     assert settings.host == "127.0.0.1"
     assert settings.port == 8710
     assert settings.log_level == "info"
+    assert settings.database_url == (
+        "postgresql+psycopg://footnote:footnote@127.0.0.1:5460/footnote"
+    )
 
 
 def test_environment_variables_override_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -35,5 +38,13 @@ def test_invalid_values_stop_the_app_from_starting(
 ) -> None:
     monkeypatch.setenv(name, value)
 
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+
+
+def test_the_admin_key_is_optional_but_long_when_given(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert Settings(_env_file=None).admin_key is None
+
+    monkeypatch.setenv("FOOTNOTE_ADMIN_KEY", "short")
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
