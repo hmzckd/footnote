@@ -1,7 +1,8 @@
 from datetime import timedelta
+from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from footnote.answer.answerer import AnswerOptions
@@ -13,6 +14,10 @@ from footnote.worker.retries import RetryPolicy
 
 Seconds = Annotated[float, Field(gt=0)]
 LogLevel = Literal["debug", "info", "warning", "error"]
+
+
+class KeyFileMissing(Exception):
+    pass
 
 
 class DatabaseSettings(BaseSettings):
@@ -32,6 +37,7 @@ class Settings(DatabaseSettings):
 
     switchyard_url: str = "http://127.0.0.1:8700/v1"
     switchyard_key: SecretStr = SecretStr("")
+    switchyard_key_file: Path | None = None
     embedding_model: str = "embed"
     query_instruction: str = "Given a question, retrieve passages that answer it"
     embedding_batch_size: int = Field(default=32, ge=1, le=256)
@@ -66,10 +72,34 @@ class Settings(DatabaseSettings):
     chunk_max_tokens: int = 512
     chunk_overlap_tokens: int = 60
 
+    @field_validator("admin_key", mode="before")
+    @classmethod
+    def empty_admin_key_is_none(cls, value: object) -> object:
+        return None if value == "" else value
+
     @model_validator(mode="after")
     def check_chunk_sizes(self) -> Self:
         self.chunking()
         return self
+
+    @model_validator(mode="after")
+    def check_one_switchyard_key(self) -> Self:
+        if self.switchyard_key_file is not None and self.switchyard_key.get_secret_value():
+            raise ValueError(
+                "set FOOTNOTE_SWITCHYARD_KEY or FOOTNOTE_SWITCHYARD_KEY_FILE, not both"
+            )
+        return self
+
+    def switchyard_api_key(self) -> str:
+        if self.switchyard_key_file is None:
+            return self.switchyard_key.get_secret_value()
+        try:
+            return self.switchyard_key_file.read_text().strip()
+        except FileNotFoundError:
+            path = self.switchyard_key_file
+            raise KeyFileMissing(
+                f"FOOTNOTE_SWITCHYARD_KEY_FILE names {path}, which does not exist"
+            ) from None
 
     def chunking(self) -> ChunkingOptions:
         return ChunkingOptions(

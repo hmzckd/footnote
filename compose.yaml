@@ -1,5 +1,7 @@
 name: footnote
 
+x-switchyard-build: &switchyard-build https://github.com/hmzckd/switchyard.git#4d0be6d106f8e0eced597e53286bf69055e882d0
+
 services:
   postgres:
     image: pgvector/pgvector:pg18
@@ -46,5 +48,145 @@ services:
       - prometheus
       - postgres
 
+  migrate:
+    profiles: [app]
+    build: .
+    image: footnote:local
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      FOOTNOTE_DATABASE_URL: postgresql+psycopg://footnote:footnote@postgres:5432/footnote
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  bootstrap:
+    profiles: [app]
+    build: .
+    image: footnote:local
+    command: ["footnote", "switchyard-key"]
+    environment:
+      SWITCHYARD_ADMIN_KEY: ${SWITCHYARD_ADMIN_KEY:-}
+      FOOTNOTE_SWITCHYARD_URL: http://switchyard:8700/v1
+      FOOTNOTE_SWITCHYARD_KEY_FILE: /var/lib/footnote/switchyard-key
+    volumes:
+      - switchyard-key:/var/lib/footnote
+    depends_on:
+      switchyard:
+        condition: service_healthy
+
+  api:
+    profiles: [app]
+    build: .
+    image: footnote:local
+    command: ["footnote", "api"]
+    environment:
+      FOOTNOTE_HOST: 0.0.0.0
+      FOOTNOTE_ADMIN_KEY: ${FOOTNOTE_ADMIN_KEY:-}
+      FOOTNOTE_DATABASE_URL: postgresql+psycopg://footnote:footnote@postgres:5432/footnote
+      FOOTNOTE_SWITCHYARD_URL: http://switchyard:8700/v1
+      FOOTNOTE_SWITCHYARD_KEY_FILE: /var/lib/footnote/switchyard-key
+    volumes:
+      - switchyard-key:/var/lib/footnote:ro
+    ports:
+      - "8710:8710"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8710/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      bootstrap:
+        condition: service_completed_successfully
+
+  worker:
+    profiles: [app]
+    build: .
+    image: footnote:local
+    command: ["footnote", "worker"]
+    environment:
+      FOOTNOTE_HOST: 0.0.0.0
+      FOOTNOTE_DATABASE_URL: postgresql+psycopg://footnote:footnote@postgres:5432/footnote
+      FOOTNOTE_SWITCHYARD_URL: http://switchyard:8700/v1
+      FOOTNOTE_SWITCHYARD_KEY_FILE: /var/lib/footnote/switchyard-key
+    volumes:
+      - switchyard-key:/var/lib/footnote:ro
+    ports:
+      - "8711:8711"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8711/metrics')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      bootstrap:
+        condition: service_completed_successfully
+
+  switchyard-postgres:
+    profiles: [app]
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: switchyard
+      POSTGRES_PASSWORD: switchyard
+      POSTGRES_DB: switchyard
+    volumes:
+      - switchyard-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U switchyard -d switchyard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  switchyard-redis:
+    profiles: [app]
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  switchyard-migrate:
+    profiles: [app]
+    build: *switchyard-build
+    image: switchyard:4d0be6d
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      SWITCHYARD_DATABASE_URL: postgresql+psycopg://switchyard:switchyard@switchyard-postgres:5432/switchyard
+    depends_on:
+      switchyard-postgres:
+        condition: service_healthy
+
+  switchyard:
+    profiles: [app]
+    build: *switchyard-build
+    image: switchyard:4d0be6d
+    environment:
+      SWITCHYARD_HOST: 0.0.0.0
+      SWITCHYARD_ADMIN_KEY: ${SWITCHYARD_ADMIN_KEY:-}
+      SWITCHYARD_DATABASE_URL: postgresql+psycopg://switchyard:switchyard@switchyard-postgres:5432/switchyard
+      SWITCHYARD_REDIS_URL: redis://switchyard-redis:6379/0
+      SWITCHYARD_OLLAMA_URL: ${SWITCHYARD_OLLAMA_URL:-http://host.docker.internal:11434/v1}
+      SWITCHYARD_RERANK_URL: ${SWITCHYARD_RERANK_URL:-http://host.docker.internal:8703/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8700:8700"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8700/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      switchyard-migrate:
+        condition: service_completed_successfully
+      switchyard-redis:
+        condition: service_healthy
+
 volumes:
   postgres-data:
+  switchyard-postgres-data:
+  switchyard-key:

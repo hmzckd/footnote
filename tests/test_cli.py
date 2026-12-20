@@ -74,3 +74,26 @@ def test_the_worker_needs_a_switchyard_key(monkeypatch: pytest.MonkeyPatch) -> N
 
     with pytest.raises(SystemExit, match="FOOTNOTE_SWITCHYARD_KEY"):
         main(["worker"])
+
+
+def test_the_worker_names_a_missing_key_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("FOOTNOTE_SWITCHYARD_KEY", "")
+    monkeypatch.setenv("FOOTNOTE_SWITCHYARD_KEY_FILE", str(tmp_path / "switchyard-key"))
+
+    with pytest.raises(SystemExit, match="switchyard-key"):
+        main(["worker"])
+
+
+def test_switchyard_key_is_a_command() -> None:
+    assert parse_args(["switchyard-key"]).command == "switchyard-key"
+
+
+def test_switchyard_key_says_what_it_needs(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.delenv("SWITCHYARD_ADMIN_KEY", raising=False)
+    monkeypatch.setenv("FOOTNOTE_SWITCHYARD_URL", "http://127.0.0.1:1/v1")
+    monkeypatch.setenv("FOOTNOTE_SWITCHYARD_KEY_FILE", str(tmp_path / "switchyard-key"))
+
+    with pytest.raises(SystemExit, match="SWITCHYARD_ADMIN_KEY"):
+        main(["switchyard-key"])

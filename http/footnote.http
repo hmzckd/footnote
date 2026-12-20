@@ -1,0 +1,95 @@
+@api = http://127.0.0.1:8710
+@adminKey = change-me-to-a-long-random-string
+
+### Health
+GET {{api}}/health
+
+### Create a collection
+# @name created
+POST {{api}}/collections
+Authorization: Bearer {{adminKey}}
+Content-Type: application/json
+
+{
+  "name": "http file"
+}
+
+### The collection this key belongs to
+GET {{api}}/collections/me
+Authorization: Bearer {{created.response.body.$.key}}
+
+### Upload a document
+# @name uploaded
+POST {{api}}/documents
+Authorization: Bearer {{created.response.body.$.key}}
+Content-Type: multipart/form-data; boundary=footnote
+
+--footnote
+Content-Disposition: form-data; name="file"; filename="GLOSSARY.md"
+Content-Type: text/markdown
+
+< ../GLOSSARY.md
+--footnote--
+
+### Its status: send again until it says ready
+GET {{api}}/documents/{{uploaded.response.body.$.id}}
+Authorization: Bearer {{created.response.body.$.key}}
+
+### All documents of the collection
+GET {{api}}/documents?limit=20
+Authorization: Bearer {{created.response.body.$.key}}
+
+### Search
+POST {{api}}/search
+Authorization: Bearer {{created.response.body.$.key}}
+Content-Type: application/json
+
+{
+  "question": "What does reciprocal rank fusion do with the two rankings?",
+  "top_k": 5
+}
+
+### Search with one method and no reranking
+POST {{api}}/search
+Authorization: Bearer {{created.response.body.$.key}}
+Content-Type: application/json
+
+{
+  "question": "What does reciprocal rank fusion do with the two rankings?",
+  "mode": "text",
+  "rerank": false
+}
+
+### Answer with sources
+POST {{api}}/query
+Authorization: Bearer {{created.response.body.$.key}}
+Content-Type: application/json
+
+{
+  "question": "What does reciprocal rank fusion do with the two rankings?"
+}
+
+### Answer as server-sent events
+POST {{api}}/query
+Authorization: Bearer {{created.response.body.$.key}}
+Content-Type: application/json
+
+{
+  "question": "What does reciprocal rank fusion do with the two rankings?",
+  "stream": true
+}
+
+### A question the documents do not answer: real models refuse it, the fake reranker may not
+POST {{api}}/query
+Authorization: Bearer {{created.response.body.$.key}}
+Content-Type: application/json
+
+{
+  "question": "Which football club won the league in 1998?"
+}
+
+### Metrics of the API
+GET {{api}}/metrics
+
+### Metrics of the worker
+GET http://127.0.0.1:8711/metrics

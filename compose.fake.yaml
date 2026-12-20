@@ -1,0 +1,44 @@
+x-switchyard-build: &switchyard-build https://github.com/hmzckd/switchyard.git#4d0be6d106f8e0eced597e53286bf69055e882d0
+
+services:
+  fake-ollama:
+    profiles: [app]
+    build: *switchyard-build
+    image: switchyard:4d0be6d
+    command: ["fakeprovider"]
+    environment:
+      FAKE_HOST: 0.0.0.0
+      FAKE_PORT: 11434
+      FAKE_MODELS: '["qwen3:8b", "gemma3:4b"]'
+      FAKE_EMBEDDING_MODELS: '["qwen3-embedding:0.6b"]'
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:11434/_stats')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  fake-reranker:
+    profiles: [app]
+    build: *switchyard-build
+    image: switchyard:4d0be6d
+    command: ["fakeprovider"]
+    environment:
+      FAKE_HOST: 0.0.0.0
+      FAKE_PORT: 8703
+      FAKE_RERANK_MODELS: '["bge-reranker-v2-m3"]'
+      FAKE_RERANK_SCORES: logit
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8703/_stats')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  switchyard:
+    environment:
+      SWITCHYARD_OLLAMA_URL: http://fake-ollama:11434/v1
+      SWITCHYARD_RERANK_URL: http://fake-reranker:8703/v1
+    depends_on:
+      fake-ollama:
+        condition: service_healthy
+      fake-reranker:
+        condition: service_healthy

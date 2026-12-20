@@ -27,8 +27,61 @@ jobs:
       - name: Type check
         run: uv run mypy
 
-      - name: Compose file
-        run: docker compose config --quiet
+      - name: Compose files
+        run: |
+          docker compose config --quiet
+          docker compose -f compose.yaml -f compose.fake.yaml --profile app config --quiet
 
       - name: Tests
         run: uv run pytest
+
+  compose:
+    runs-on: ubuntu-latest
+    env:
+      SWITCHYARD_ADMIN_KEY: ci-switchyard-admin-0123456789
+      FOOTNOTE_ADMIN_KEY: ci-footnote-admin-0123456789
+      COMPOSE_FILE: compose.yaml:compose.fake.yaml
+      COMPOSE_PROFILES: app
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the images and start everything with fake models
+        run: docker compose up --build -d --wait
+
+      - name: Upload a document, wait for it, search, ask, stream and read metrics
+        run: |
+          api=http://localhost:8710
+          json="content-type: application/json"
+          key=$(curl -fsS $api/collections -H "authorization: Bearer $FOOTNOTE_ADMIN_KEY" -H "$json" \
+            -d '{"name": "ci"}' | jq -r .key)
+          auth="authorization: Bearer $key"
+          id=$(curl -fsS $api/documents -H "$auth" -F file=@GLOSSARY.md | jq -r .id)
+          for attempt in $(seq 1 30); do
+            status=$(curl -fsS $api/documents/$id -H "$auth" | jq -r .status)
+            [ "$status" = ready ] && break
+            sleep 1
+          done
+          echo "document $status after $attempt checks"
+          [ "$status" = ready ]
+          ask='{"question": "What does reciprocal rank fusion do with the two rankings?"}'
+          curl -fsS $api/search -H "$auth" -H "$json" -d "$ask" \
+            | jq -e '.answerable and .reranked and (.results | length) > 0'
+          curl -fsS $api/query -H "$auth" -H "$json" -d "$ask" \
+            | jq -e '.answerable and (.sources | length) > 0 and (.answer | length) > 0'
+          curl -fsSN $api/query -H "$auth" -H "$json" \
+            -d '{"question": "What does reciprocal rank fusion do with the two rankings?", "stream": true}' \
+            | grep -x "event: done"
+          curl -fsS $api/metrics | grep -x 'footnote_documents{status="ready"} 1.0'
+          curl -fsS $api/metrics \
+            | grep -x 'footnote_searches_total{endpoint="query",mode="hybrid",reranked="true"} 2.0'
+          curl -fsS http://localhost:8711/metrics \
+            | grep -x 'footnote_documents_processed_total{result="ready"} 1.0'
+
+      - name: Start again and keep the Switchyard key
+        run: |
+          docker compose up -d --wait
+          docker compose logs bootstrap | grep "Switchyard key kept"
+
+      - name: Show logs
+        if: failure()
+        run: docker compose logs

@@ -1,17 +1,20 @@
 import argparse
 import asyncio
 import logging
+import os
 import sys
 from collections.abc import Sequence
 from datetime import timedelta
 from pathlib import Path
 
+import httpx2
 import uvicorn
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from footnote.app import create_app
+from footnote.bootstrap import BootstrapError, ensure_key
 from footnote.clock import SystemClock
-from footnote.config import Settings
+from footnote.config import KeyFileMissing, Settings
 from footnote.db.session import create_engine, session_factory
 from footnote.ingest.chunking import Chunk, chunk_pages
 from footnote.ingest.readers import NoText, Page, UnreadableDocument, read_document
@@ -38,6 +41,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     chunk = commands.add_parser("chunk", help="print the chunks Footnote makes from a file")
     chunk.add_argument("path", type=Path)
     chunk.add_argument("--method", choices=["structured", "fixed"])
+    commands.add_parser(
+        "switchyard-key",
+        help="make sure FOOTNOTE_SWITCHYARD_KEY_FILE holds a working Switchyard key",
+    )
     return parser.parse_args(argv)
 
 
@@ -51,14 +58,19 @@ def serve_api(settings: Settings) -> None:
 
 
 async def run_worker(settings: Settings) -> None:
-    if not settings.switchyard_key.get_secret_value():
+    try:
+        key = settings.switchyard_api_key()
+    except KeyFileMissing as error:
+        raise SystemExit(str(error)) from None
+    if not key:
         raise SystemExit(
-            "Set FOOTNOTE_SWITCHYARD_KEY to a Switchyard key that may use the embed alias."
+            "Set FOOTNOTE_SWITCHYARD_KEY (or FOOTNOTE_SWITCHYARD_KEY_FILE) to a Switchyard key "
+            "that may use the embed alias."
         )
     engine = create_engine(settings.database_url)
     embedder = SwitchyardClient(
         base_url=settings.switchyard_url,
-        api_key=settings.switchyard_key.get_secret_value(),
+        api_key=key,
         embedding_model=settings.embedding_model,
         timeout_seconds=settings.model_timeout_seconds,
     )
@@ -96,6 +108,15 @@ async def reindex(settings: Settings, only_failed: bool) -> int:
         return await document_queue(engine, settings).requeue(statuses)
     finally:
         await engine.dispose()
+
+
+def switchyard_key(settings: Settings) -> None:
+    admin_key = os.environ.get("SWITCHYARD_ADMIN_KEY", "")
+    try:
+        outcome = ensure_key(settings, admin_key)
+    except (BootstrapError, httpx2.HTTPError) as error:
+        raise SystemExit(f"switchyard-key failed: {error}") from None
+    print(f"Switchyard key {outcome}: {settings.switchyard_key_file}")
 
 
 def load_pages(path: Path) -> tuple[list[Page], str]:
@@ -170,6 +191,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     elif args.command == "reindex":
         count = asyncio.run(reindex(settings, args.failed))
         print(f"queued {count} documents")
+    elif args.command == "switchyard-key":
+        switchyard_key(settings)
 
 
 if __name__ == "__main__":

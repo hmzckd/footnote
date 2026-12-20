@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx2
 
-from footnote.config import Settings
+from footnote.config import KeyFileMissing, Settings
 from footnote.eval.client import ApiError, FootnoteApi, create_collection
 from footnote.eval.judge import Judge
 from footnote.eval.questions import load_questions
@@ -75,9 +75,12 @@ async def collection_key(
 def judge_chat(alias: str, settings: Settings) -> SwitchyardChat | None:
     if alias == "none":
         return None
-    key = settings.switchyard_key.get_secret_value()
+    key = settings.switchyard_api_key()
     if not key:
-        raise EvalError("set FOOTNOTE_SWITCHYARD_KEY to a key that may use the judge alias")
+        raise EvalError(
+            "set FOOTNOTE_SWITCHYARD_KEY or FOOTNOTE_SWITCHYARD_KEY_FILE to a key that may use "
+            "the judge alias"
+        )
     return SwitchyardChat(settings.switchyard_url, key, alias, settings.model_timeout_seconds)
 
 
@@ -118,7 +121,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = parse_args(argv, settings)
     try:
         report = asyncio.run(evaluate(args, settings))
-    except (EvalError, ApiError, httpx2.HTTPError) as error:
+    except (EvalError, ApiError, KeyFileMissing, httpx2.HTTPError) as error:
         raise SystemExit(f"eval failed: {error}") from None
     stem = f"{datetime.now(UTC):%Y-%m-%d}-{args.label}-{args.mode}"
     paths = write_report(report, args.results, stem)

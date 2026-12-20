@@ -1,9 +1,10 @@
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
-from footnote.config import Settings
+from footnote.config import KeyFileMissing, Settings
 from footnote.retrieval.hybrid import Candidates
 
 
@@ -98,3 +99,48 @@ def test_search_defaults_follow_the_spec() -> None:
 def test_the_worker_serves_metrics_on_8711_unless_turned_off() -> None:
     assert Settings(_env_file=None).worker_metrics_port == 8711
     assert Settings(_env_file=None, worker_metrics_port=0).worker_metrics_port == 0
+
+
+def test_the_switchyard_key_is_the_variable_without_a_key_file(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("FOOTNOTE_SWITCHYARD_KEY", "sk-sy-direct")
+
+    assert Settings(_env_file=None).switchyard_api_key() == "sk-sy-direct"
+
+
+def test_the_switchyard_key_can_come_from_a_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    key_file = tmp_path / "switchyard-key"
+    key_file.write_text("sk-sy-from-file\n")
+    monkeypatch.setenv("FOOTNOTE_SWITCHYARD_KEY_FILE", str(key_file))
+
+    assert Settings(_env_file=None).switchyard_api_key() == "sk-sy-from-file"
+
+
+def test_a_missing_key_file_is_named_when_the_key_is_needed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    key_file = tmp_path / "not-written-yet"
+    monkeypatch.setenv("FOOTNOTE_SWITCHYARD_KEY_FILE", str(key_file))
+    settings = Settings(_env_file=None)
+
+    with pytest.raises(KeyFileMissing, match="not-written-yet"):
+        settings.switchyard_api_key()
+
+
+def test_a_key_and_a_key_file_together_stop_the_app_from_starting(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("FOOTNOTE_SWITCHYARD_KEY", "sk-sy-direct")
+    monkeypatch.setenv("FOOTNOTE_SWITCHYARD_KEY_FILE", str(tmp_path / "switchyard-key"))
+
+    with pytest.raises(ValidationError, match="not both"):
+        Settings(_env_file=None)
+
+
+def test_an_empty_admin_key_means_no_admin_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FOOTNOTE_ADMIN_KEY", "")
+
+    assert Settings(_env_file=None).admin_key is None

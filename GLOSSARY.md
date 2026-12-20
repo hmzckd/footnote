@@ -63,6 +63,13 @@
 | **Scrape** | One read of a `/metrics` page by Prometheus, every 5 seconds here. |
 | **Label** | A name-value pair that splits a metric into series (`result="not_found"`). Each value is a new series, so labels must come from a short fixed list. |
 | **Abandoned stream** | A streamed answer whose client left before the end. The model is stopped and nothing is stored; only the metric counts it. |
+| **Image** | A packaged file system with Python, the dependencies and Footnote's code. The same image runs the API, the worker and the one-shot jobs; the command picks the role. |
+| **Compose profile** | A name that switches a group of services on. `--profile app` adds Footnote, Switchyard and their one-shot jobs to the databases and monitoring that always start. |
+| **One-shot service** | A compose service that does one job and exits, such as `migrate` and `bootstrap`. The API and the worker wait for it to finish with exit code 0. |
+| **Bootstrap** | The one-shot service that makes sure Footnote has a working Switchyard key: it keeps the saved key if Switchyard still accepts it, otherwise it creates one. |
+| **Key file** | The file `FOOTNOTE_SWITCHYARD_KEY_FILE` names. `bootstrap` writes the key there; the API and the worker read it, so the key never appears in compose files. |
+| **Pinned commit** | Building Switchyard from one exact commit, so a change in Switchyard reaches Footnote only when the commit in `compose.yaml` is moved. |
+| **Smoke test** | A short end-to-end check that the assembled system works at all: upload, wait, search, ask. It does not measure quality. |
 | **Stemming** | Cutting a word to its root so that forms match each other: `pending`, `pend` and `pends` all become `pend`. |
 | **Switchyard** | The LLM gateway that every model call goes through. |
 | **Token** | The unit models read and write. A word is usually one to three tokens. |

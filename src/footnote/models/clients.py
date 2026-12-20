@@ -17,7 +17,7 @@ class ModelClients:
 
 @asynccontextmanager
 async def switchyard_clients(settings: Settings) -> AsyncIterator[ModelClients]:
-    key = settings.switchyard_key.get_secret_value()
+    key = settings.switchyard_api_key()
     if not key:
         yield ModelClients()
         return
