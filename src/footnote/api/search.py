@@ -19,6 +19,8 @@ class SearchRequest(BaseModel):
 
     question: Question
     top_k: int = Field(default=5, ge=1, le=40)
+    mode: SearchMode | None = None
+    rerank: bool = True
 
 
 class SearchHit(BaseModel):
@@ -63,14 +65,16 @@ async def search(
         detail = "Set FOOTNOTE_SWITCHYARD_KEY so that questions can be embedded."
         raise Problem(503, "search_unavailable", detail)
     try:
-        result = await searcher.search(collection.id, body.question, body.top_k)
+        result = await searcher.search(
+            collection.id, body.question, body.top_k, body.mode, body.rerank
+        )
     except ModelError as error:
         raise Problem(502, "embedding_failed", str(error)) from error
     return SearchResponse(
         question=body.question,
-        mode=searcher.mode,
+        mode=result.mode,
         embedding_model=searcher.embedding_model,
-        rerank_model=searcher.rerank_model,
+        rerank_model=result.rerank_model,
         reranked=result.reranked,
         answerable=result.answerable,
         results=[SearchHit(**vars(hit)) for hit in result.hits],

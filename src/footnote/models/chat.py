@@ -4,8 +4,9 @@ from typing import Protocol
 
 import httpx2
 import openai
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, Omit, omit
 from openai.types.chat import ChatCompletionMessageParam
+from openai.types.chat.completion_create_params import ResponseFormat
 
 from footnote.models.switchyard import ModelError, model_error
 
@@ -27,7 +28,11 @@ class ChatModel(Protocol):
     model: str
 
     async def complete(
-        self, messages: list[ChatCompletionMessageParam], max_tokens: int, temperature: float
+        self,
+        messages: list[ChatCompletionMessageParam],
+        max_tokens: int,
+        temperature: float,
+        json_object: bool = False,
     ) -> Completion: ...
 
     def stream(
@@ -54,14 +59,22 @@ class SwitchyardChat:
         )
 
     async def complete(
-        self, messages: list[ChatCompletionMessageParam], max_tokens: int, temperature: float
+        self,
+        messages: list[ChatCompletionMessageParam],
+        max_tokens: int,
+        temperature: float,
+        json_object: bool = False,
     ) -> Completion:
+        response_format: ResponseFormat | Omit = omit
+        if json_object:
+            response_format = {"type": "json_object"}
         try:
             response = await self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,
                 max_tokens=max_tokens,
                 temperature=temperature,
+                response_format=response_format,
             )
         except openai.APIError as error:
             raise model_error("chat", error) from error

@@ -48,16 +48,18 @@ class SearchOptions:
     rerank_candidates: int = 30
     threshold: Threshold = field(default_factory=Threshold)
 
-    def for_mode(self) -> Candidates:
-        if self.mode == "vector":
+    def for_mode(self, mode: SearchMode) -> Candidates:
+        if mode == "vector":
             return Candidates(self.candidates.vector, 0, self.candidates.rrf_k)
-        if self.mode == "text":
+        if mode == "text":
             return Candidates(0, self.candidates.text, self.candidates.rrf_k)
         return self.candidates
 
 
 @dataclass(frozen=True)
 class SearchResult:
+    mode: SearchMode
+    rerank_model: str | None
     hits: list[Hit]
     reranked: bool
     answerable: bool
@@ -89,31 +91,34 @@ class Searcher:
     def embedding_model(self) -> str:
         return self.embedder.model
 
-    @property
-    def rerank_model(self) -> str | None:
-        return self.reranker.model if self.reranker is not None else None
-
-    @property
-    def mode(self) -> SearchMode:
-        return self.options.mode
-
-    async def search(self, collection_id: uuid.UUID, question: str, top_k: int) -> SearchResult:
+    async def search(
+        self,
+        collection_id: uuid.UUID,
+        question: str,
+        top_k: int,
+        mode: SearchMode | None = None,
+        rerank: bool = True,
+    ) -> SearchResult:
+        mode = mode or self.options.mode
+        reranker = self.reranker if rerank else None
         started = time.perf_counter()
         vector = None
-        if self.options.mode != "text":
+        if mode != "text":
             [vector] = await self.embedder.embed([query_text(question, self.instruction)])
         embedded = time.perf_counter()
         pool_size = top_k
-        if self.reranker is not None:
+        if reranker is not None:
             pool_size = max(top_k, self.options.rerank_candidates)
         pool = await self.hybrid.search(
-            collection_id, question, vector, self.options.for_mode(), pool_size
+            collection_id, question, vector, self.options.for_mode(mode), pool_size
         )
         searched = time.perf_counter()
-        hits, reranked = await self.rerank(question, pool)
+        hits, reranked = await self.rerank(reranker, question, pool)
         reranked_at = time.perf_counter()
         hits = hits[:top_k]
         return SearchResult(
+            mode=mode,
+            rerank_model=reranker.model if reranker is not None else None,
             hits=hits,
             reranked=reranked,
             answerable=answerable(hits, reranked, self.options.threshold),
@@ -122,13 +127,15 @@ class Searcher:
             rerank_ms=milliseconds(searched, reranked_at),
         )
 
-    async def rerank(self, question: str, pool: list[Hit]) -> tuple[list[Hit], bool]:
-        if self.reranker is None:
+    async def rerank(
+        self, reranker: Reranker | None, question: str, pool: list[Hit]
+    ) -> tuple[list[Hit], bool]:
+        if reranker is None:
             return pool, False
         if not pool:
             return pool, True
         try:
-            scores = await self.reranker.rerank(question, [passage(hit) for hit in pool])
+            scores = await reranker.rerank(question, [passage(hit) for hit in pool])
         except ModelError as error:
             logger.warning("reranking failed, keeping the fused order: %s", error)
             return pool, False

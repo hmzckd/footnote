@@ -124,7 +124,8 @@ outside 0 to 1), the search does not: it logs a warning, keeps the fused order a
 `answerable` falls back to the closest vector distance, at most 0.55 (`FOOTNOTE_MAX_VECTOR_DISTANCE`).
 `FOOTNOTE_RERANK_MODEL=` turns reranking off.
 
-`FOOTNOTE_SEARCH_MODE` is `hybrid` by default; `vector` and `text` run one search alone, for measurements.
+`FOOTNOTE_SEARCH_MODE` is `hybrid` by default; `vector` and `text` run one search alone, for measurements. A
+request can choose for itself with `"mode": "vector" | "text" | "hybrid"` and `"rerank": false`.
 `FOOTNOTE_RERANK_CANDIDATES` sets how many fused chunks are reranked.
 
 The vector search runs with `hnsw.ef_search = 100` and `hnsw.iterative_scan = relaxed_order`
@@ -207,6 +208,38 @@ data: {"id": "...", "answer": "Orders are locked with FOR UPDATE [1].", "grounde
 - If the client disconnects, Footnote stops reading from Switchyard, which stops the model. An abandoned answer is
   not stored.
 
+## Evaluation
+
+`eval/` holds a fixed evaluation set: 50 Markdown files (README, glossary and decision records) copied from six
+other portfolio repositories at the commits in [eval/corpus/SOURCES.md](eval/corpus/SOURCES.md), and 46 questions in
+[eval/questions.jsonl](eval/questions.jsonl). 41 questions name the files (and sometimes the heading) that answer
+them and the points a correct answer contains; 5 are not answered by the documents
+([ADR 0008](docs/adr/0008-measure-retrieval-and-answers-on-a-fixed-question-set.md)).
+
+```json
+{"id": "flashcart-07", "question": "How old can the stock shown in FlashCart's product list be?", "answerable": true, "kind": "number", "sources": [{"file": "flashcart/0010-cache-the-product-list-in-redis-for-five-seconds.md", "heading": null}], "points": ["The product list is cached in Redis under the key products::all", "..."]}
+```
+
+The evaluation is a client of the running API. It uploads the corpus into a new collection (or the one given with
+`--key`), waits until every document is ready, asks every question and writes
+`eval/results/<date>-<label>-<mode>.json` and `.md`:
+
+```bash
+uv run python -m footnote.eval search --label local
+uv run python -m footnote.eval answer --label local --judge chat-smart
+```
+
+- **`search`** asks `/search` four times per question (`vector`, `text`, `hybrid`, `hybrid+rerank`, or the list in
+  `--variants`) and reports recall@1/5/10, MRR@10, recall@5 per kind of question, right and wrong refusals at the
+  configured thresholds, and how both thresholds would do at other values.
+- **`answer`** asks `/query` and reports answered questions, right and wrong refusals, grounded answers, dropped
+  citations and answer time. With `--judge <alias>` a model grades each answer through Switchyard: the share of
+  expected points it states (correctness) and whether it makes a claim no source supports (faithfulness). The
+  judge needs `FOOTNOTE_SWITCHYARD_KEY` to allow that alias.
+
+It reads the same settings as the service (`FOOTNOTE_ADMIN_KEY`, `FOOTNOTE_MIN_RERANK_SCORE`, ...). The tests run it
+with fake models; real numbers need the real models.
+
 ## Chunking
 
 Documents are split into chunks of about 400 tokens (at most 512, estimated as characters / 3) with 60 tokens of
@@ -226,7 +259,7 @@ numbers. The `fixed` method cuts every 400 tokens without looking and exists as 
 | `GET /documents` | collection | The collection's documents, newest first (`limit`, `offset`) |
 | `GET /documents/{id}` | collection | One document and its processing status |
 | `DELETE /documents/{id}` | collection | Delete a document |
-| `POST /search` | collection | The chunks that best match a question, from vector and full-text search and reranking (`question`, `top_k` 1-40, default 5), and whether the best is good enough to answer from; `502` when the question cannot be embedded, `503` without a Switchyard key |
+| `POST /search` | collection | The chunks that best match a question, from vector and full-text search and reranking (`question`, `top_k` 1-40, default 5, optional `mode` and `rerank`), and whether the best is good enough to answer from; `502` when the question cannot be embedded, `503` without a Switchyard key |
 | `POST /query` | collection | An answer from the collection's documents with numbered sources and checked citations (`question`, `stream`); JSON, or server-sent events with `"stream": true`; `502` when Switchyard fails, `503` without a Switchyard key |
 | `GET /health` | none | Status, version, and documents embedded with another model; `503` when PostgreSQL is down |
 

@@ -7,6 +7,7 @@ requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
     "fastapi>=0.168",
+    "httpx2>=2.18",
     "openai>=3.74.1",
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.10",
@@ -22,7 +23,6 @@ footnote = "footnote.__main__:main"
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.18",
     "mypy>=2.4",
     "pytest>=9.2",
     "pytest-asyncio>=1.5",

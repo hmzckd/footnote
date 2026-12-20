@@ -46,10 +46,16 @@
 | **Server-sent events (SSE)** | A one-way stream over plain HTTP: the server writes `event:` and `data:` lines, a blank line ends each event. Footnote sends `sources`, `delta`, `done` and `error`. |
 | **Time to first token** | How long the user waits before the first word appears: `timings_ms.first_token`, measured from the start of the request. |
 | **Graceful degradation** | Working with less instead of failing when an optional part is down: without the reranker Footnote still searches, in the fused order. |
+| **Evaluation set** | A fixed list of questions with the sources and points of their correct answers, asked again after every change. Footnote's has 46 questions over 50 files of six repositories. |
+| **Unanswerable question** | A question the documents do not answer. The right result is "I could not find this in the documents."; Footnote's set has five. |
+| **Recall@k** | The share of answerable questions with at least one relevant chunk in the first k results. |
+| **MRR (mean reciprocal rank)** | The average of `1 / rank` of the first relevant chunk, 0 when none is found: 1.0 means always first, 0.5 means second on average. |
+| **Refusal** | Answering "I could not find this in the documents." A right refusal is one for an unanswerable question; a wrong one is for a question the documents answer. |
+| **Threshold sweep** | Counting right and wrong refusals for a range of limits on the same results, to pick the limit with the fewest mistakes. |
+| **Judge model** | A model that grades another model's answers: which expected points they state and which claims no source supports. |
+| **Correctness** | The share of a question's expected points that the answer states. A wrong refusal scores 0. |
+| **Faithfulness** | An answer is faithful when the judge finds no claim in it that the sources do not support. |
 | **Stemming** | Cutting a word to its root so that forms match each other: `pending`, `pend` and `pends` all become `pend`. |
-| **Reranking** | Scoring each candidate chunk against the question with a model that reads both together, then keeping the best few. |
-| **Citation** | A `[n]` marker in an answer that points to the chunk the sentence came from. |
-| **Grounded answer** | An answer whose statements come from the cited chunks and not from the model's own memory. |
 | **Switchyard** | The LLM gateway that every model call goes through. |
 | **Token** | The unit models read and write. A word is usually one to three tokens. |
 | **Problem details** | The error format of RFC 9457: a JSON body with `type`, `title`, `status`, `detail` and Footnote's own `code`. |
