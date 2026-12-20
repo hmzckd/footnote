@@ -459,6 +459,8 @@ on Linux, start them with `FOOTNOTE_HOST=0.0.0.0` so that they listen beyond `12
 
 ## Measurements with real models
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/hmzckd/footnote/blob/main/colab/footnote-colab.ipynb)
+
 [`colab/footnote-colab.ipynb`](colab/footnote-colab.ipynb) runs the whole stack on one Colab GPU (a T4 is enough) with
 the real models: PostgreSQL 18 and pgvector from the PostgreSQL apt repository, Ollama with `qwen3-embedding:0.6b`
 and `qwen3:8b`, llama.cpp's server with `bge-reranker-v2-m3`, Switchyard at the commit `compose.yaml` builds, and
