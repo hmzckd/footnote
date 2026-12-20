@@ -1,13 +1,18 @@
 import uuid
+from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict
 
-from footnote.answer.answerer import Answerer, AnswerFailed
+from footnote.answer.answerer import Answerer, AnswerFailed, Draft
+from footnote.answer.result import Answer
 from footnote.api.auth import CollectionDep
 from footnote.api.search import Question
+from footnote.models.chat import Delta
 from footnote.models.switchyard import ModelError
 from footnote.problems import Problem
+from footnote.retrieval.hybrid import Hit
 
 router = APIRouter()
 
@@ -16,6 +21,7 @@ class QueryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question: Question
+    stream: bool = False
 
 
 class Source(BaseModel):
@@ -39,67 +45,131 @@ class Timings(BaseModel):
     embed: float
     search: float
     rerank: float
+    first_token: float | None
     answer: float
     total: float
 
 
-class QueryResponse(BaseModel):
+class Summary(BaseModel):
     id: uuid.UUID
-    question: str
     answer: str
     answerable: bool
     grounded: bool
     citations: list[int]
     dropped_citations: int
     reranked: bool
-    sources: list[Source]
     chat_model: str | None
     usage: Usage | None
     timings_ms: Timings
 
 
-@router.post("/query")
-async def query(body: QueryRequest, collection: CollectionDep, request: Request) -> QueryResponse:
-    answerer: Answerer | None = request.app.state.answerer
-    if answerer is None:
-        detail = "Set FOOTNOTE_SWITCHYARD_KEY so that questions can be answered."
-        raise Problem(503, "answer_unavailable", detail)
-    try:
-        answer = await answerer.answer(collection.id, body.question)
-    except AnswerFailed as error:
-        raise Problem(502, "answer_failed", str(error)) from error
-    except ModelError as error:
-        raise Problem(502, "embedding_failed", str(error)) from error
+class QueryResponse(Summary):
+    question: str
+    sources: list[Source]
+
+
+class SourcesEvent(BaseModel):
+    id: uuid.UUID
+    answerable: bool
+    reranked: bool
+    sources: list[Source]
+
+
+class DeltaEvent(BaseModel):
+    text: str
+
+
+class ErrorEvent(BaseModel):
+    code: str
+    detail: str
+
+
+def numbered(hits: list[Hit]) -> list[Source]:
+    return [
+        Source(
+            id=number,
+            chunk_id=hit.chunk_id,
+            document_id=hit.document_id,
+            filename=hit.filename,
+            heading_path=hit.heading_path,
+            page_from=hit.page_from,
+            page_to=hit.page_to,
+            text=hit.text,
+            rerank_score=hit.rerank_score,
+        )
+        for number, hit in enumerate(hits, start=1)
+    ]
+
+
+def summary(answer: Answer) -> Summary:
     completion = answer.completion
-    return QueryResponse(
+    usage = None
+    if completion is not None:
+        usage = Usage(
+            prompt_tokens=completion.prompt_tokens,
+            completion_tokens=completion.completion_tokens,
+        )
+    return Summary(
         id=answer.id,
-        question=answer.question,
         answer=answer.text,
         answerable=answer.answerable,
         grounded=answer.grounded,
         citations=answer.citations,
         dropped_citations=answer.dropped_citations,
         reranked=answer.reranked,
-        sources=[
-            Source(
-                id=number,
-                chunk_id=hit.chunk_id,
-                document_id=hit.document_id,
-                filename=hit.filename,
-                heading_path=hit.heading_path,
-                page_from=hit.page_from,
-                page_to=hit.page_to,
-                text=hit.text,
-                rerank_score=hit.rerank_score,
-            )
-            for number, hit in enumerate(answer.sources, start=1)
-        ],
         chat_model=completion.model if completion else None,
-        usage=Usage(
-            prompt_tokens=completion.prompt_tokens,
-            completion_tokens=completion.completion_tokens,
-        )
-        if completion
-        else None,
-        timings_ms=Timings(**answer.timings_ms),
+        usage=usage,
+        timings_ms=Timings.model_validate(answer.timings_ms),
+    )
+
+
+def sse(event: str, data: BaseModel) -> str:
+    return f"event: {event}\ndata: {data.model_dump_json()}\n\n"
+
+
+async def events(answerer: Answerer, draft: Draft) -> AsyncIterator[str]:
+    yield sse(
+        "sources",
+        SourcesEvent(
+            id=draft.id,
+            answerable=draft.found.answerable,
+            reranked=draft.found.reranked,
+            sources=numbered(draft.sources),
+        ),
+    )
+    try:
+        async for event in answerer.stream(draft):
+            if isinstance(event, Delta):
+                yield sse("delta", DeltaEvent(text=event.text))
+            else:
+                yield sse("done", summary(event))
+    except AnswerFailed as error:
+        yield sse("error", ErrorEvent(code="answer_failed", detail=str(error)))
+
+
+@router.post("/query", response_model=None)
+async def query(
+    body: QueryRequest, collection: CollectionDep, request: Request
+) -> QueryResponse | StreamingResponse:
+    answerer: Answerer | None = request.app.state.answerer
+    if answerer is None:
+        detail = "Set FOOTNOTE_SWITCHYARD_KEY so that questions can be answered."
+        raise Problem(503, "answer_unavailable", detail)
+    try:
+        if body.stream:
+            draft = await answerer.search(collection.id, body.question)
+            return StreamingResponse(
+                events(answerer, draft),
+                media_type="text/event-stream",
+                headers={"cache-control": "no-cache", "x-accel-buffering": "no"},
+            )
+        answer = await answerer.answer(collection.id, body.question)
+    except AnswerFailed as error:
+        raise Problem(502, "answer_failed", str(error)) from error
+    except ModelError as error:
+        raise Problem(502, "embedding_failed", str(error)) from error
+    return QueryResponse(
+        **summary(answer).model_dump(),
+        question=answer.question,
+        sources=numbered(answer.sources),
     )

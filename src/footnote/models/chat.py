@@ -1,3 +1,4 @@
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -17,12 +18,21 @@ class Completion:
     completion_tokens: int
 
 
+@dataclass(frozen=True)
+class Delta:
+    text: str
+
+
 class ChatModel(Protocol):
     model: str
 
     async def complete(
         self, messages: list[ChatCompletionMessageParam], max_tokens: int, temperature: float
     ) -> Completion: ...
+
+    def stream(
+        self, messages: list[ChatCompletionMessageParam], max_tokens: int, temperature: float
+    ) -> AsyncIterator[Delta | Completion]: ...
 
 
 class SwitchyardChat:
@@ -64,6 +74,35 @@ class SwitchyardChat:
             prompt_tokens=usage.prompt_tokens if usage else 0,
             completion_tokens=usage.completion_tokens if usage else 0,
         )
+
+    async def stream(
+        self, messages: list[ChatCompletionMessageParam], max_tokens: int, temperature: float
+    ) -> AsyncIterator[Delta | Completion]:
+        pieces: list[str] = []
+        model = self.model
+        prompt_tokens = completion_tokens = 0
+        try:
+            response = await self.client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                stream=True,
+                stream_options={"include_usage": True},
+            )
+            async with response:
+                async for chunk in response:
+                    model = chunk.model or model
+                    if chunk.usage is not None:
+                        prompt_tokens = chunk.usage.prompt_tokens
+                        completion_tokens = chunk.usage.completion_tokens
+                    for choice in chunk.choices:
+                        if choice.delta.content:
+                            pieces.append(choice.delta.content)
+                            yield Delta(choice.delta.content)
+        except openai.APIError as error:
+            raise model_error("chat", error) from error
+        yield Completion("".join(pieces), model, prompt_tokens, completion_tokens)
 
     async def close(self) -> None:
         await self.client.close()

@@ -140,5 +140,5 @@ class QueryRecord(Base):
     chat_model: Mapped[str | None] = mapped_column(String(200))
     prompt_tokens: Mapped[int | None]
     completion_tokens: Mapped[int | None]
-    timings: Mapped[dict[str, float]] = mapped_column(JSONB)
+    timings: Mapped[dict[str, float | None]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -1,19 +1,22 @@
 import asyncio
 import hashlib
+import json
 import math
 import random
 import re
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 DIMENSIONS = 1024
 WORD = re.compile(r"\w+")
 SOURCE_ID = re.compile(r'<source id="(\d+)"')
 NOT_FOUND = "I could not find this in the documents."
+MID_STREAM_FAILURE = {"error": {"message": "fake failure mid-stream", "type": "server_error"}}
 
 
 @lru_cache(maxsize=50_000)
@@ -46,6 +49,21 @@ def cited_answer(messages: list[dict[str, str]]) -> str:
     return " ".join(f"Source {number} is relevant [{number}]." for number in numbers[:2])
 
 
+def chat_chunk(
+    model: str, delta: dict[str, str] | None, finish_reason: str | None = None
+) -> dict[str, Any]:
+    choices = []
+    if delta is not None:
+        choices = [{"index": 0, "delta": delta, "finish_reason": finish_reason}]
+    return {
+        "id": "chatcmpl-fake",
+        "object": "chat.completion.chunk",
+        "created": 0,
+        "model": model,
+        "choices": choices,
+    }
+
+
 @dataclass
 class FakeOpenAI:
     dimensions: int = DIMENSIONS
@@ -61,6 +79,10 @@ class FakeOpenAI:
     chat_requests: list[dict[str, Any]] = field(default_factory=list)
     chat_delay_seconds: float = 0.0
     chat_reply: str | None = None
+    chat_token_delay_seconds: float = 0.0
+    chat_fail_after_tokens: int | None = None
+    chat_streamed_tokens: int = 0
+    chat_stream_results: list[bool] = field(default_factory=list)
 
     def app(self) -> FastAPI:
         app = FastAPI()
@@ -126,7 +148,7 @@ class FakeOpenAI:
             )
 
         @app.post("/v1/chat/completions")
-        async def chat(request: Request) -> JSONResponse:
+        async def chat(request: Request) -> Response:
             body = await request.json()
             body["authorization"] = request.headers.get("authorization")
             self.chat_requests.append(body)
@@ -140,6 +162,11 @@ class FakeOpenAI:
                 text = cited_answer(body["messages"])
             prompt_tokens = sum(len(message["content"]) // 3 for message in body["messages"])
             completion_tokens = len(text.split())
+            if body.get("stream"):
+                usage = {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens}
+                return StreamingResponse(
+                    self.chat_chunks(body, text, usage), media_type="text/event-stream"
+                )
             return JSONResponse(
                 {
                     "id": "chatcmpl-fake",
@@ -162,6 +189,31 @@ class FakeOpenAI:
             )
 
         return app
+
+    async def chat_chunks(
+        self, body: dict[str, Any], text: str, usage: dict[str, int]
+    ) -> AsyncIterator[str]:
+        words = text.split(" ")
+        pieces = [word + " " for word in words[:-1]] + words[-1:]
+        completed = False
+        try:
+            for index, piece in enumerate(pieces):
+                if self.chat_fail_after_tokens is not None and index == self.chat_fail_after_tokens:
+                    yield f"data: {json.dumps(MID_STREAM_FAILURE)}\n\n"
+                    return
+                if self.chat_token_delay_seconds:
+                    await asyncio.sleep(self.chat_token_delay_seconds)
+                yield f"data: {json.dumps(chat_chunk(body['model'], {'content': piece}))}\n\n"
+                self.chat_streamed_tokens += 1
+            yield f"data: {json.dumps(chat_chunk(body['model'], {}, 'stop'))}\n\n"
+            if (body.get("stream_options") or {}).get("include_usage"):
+                final = chat_chunk(body["model"], None)
+                final["usage"] = usage | {"total_tokens": sum(usage.values())}
+                yield f"data: {json.dumps(final)}\n\n"
+            yield "data: [DONE]\n\n"
+            completed = True
+        finally:
+            self.chat_stream_results.append(completed)
 
     def user_prompt(self) -> str:
         content: str = self.chat_requests[-1]["messages"][-1]["content"]

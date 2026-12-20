@@ -17,4 +17,4 @@ class Answer:
     grounded: bool
     reranked: bool
     completion: Completion | None
-    timings_ms: dict[str, float] = field(default_factory=dict)
+    timings_ms: dict[str, float | None] = field(default_factory=dict)

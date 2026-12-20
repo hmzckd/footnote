@@ -175,6 +175,38 @@ curl http://127.0.0.1:8710/query -H "Authorization: Bearer <collection key>" \
 - Every answer is stored in the `queries` table with its sources, citations, flags, token counts and the time of
   each stage. A failing chat model answers `502 answer_failed`.
 
+### Streaming
+
+With `"stream": true` the answer comes as server-sent events
+([ADR 0007](docs/adr/0007-stream-answers-as-server-sent-events-and-stop-when-the-client-leaves.md)):
+
+```bash
+curl -N http://127.0.0.1:8710/query -H "Authorization: Bearer <collection key>" \
+  -H "Content-Type: application/json" -d '{"question": "Why do orders use FOR UPDATE?", "stream": true}'
+```
+
+```text
+event: sources
+data: {"id": "...", "answerable": true, "reranked": true, "sources": [{"id": 1, "filename": "locking.md", ...}]}
+
+event: delta
+data: {"text": "Orders are "}
+
+event: delta
+data: {"text": "locked with FOR UPDATE [1]."}
+
+event: done
+data: {"id": "...", "answer": "Orders are locked with FOR UPDATE [1].", "grounded": true, "citations": [1], ...}
+```
+
+- `sources` arrives before the model starts; `delta` carries the model's text as it is written; `done` holds the
+  checked answer and the same summary as the JSON response, with `timings_ms.first_token`.
+- Citations are checked when the stream ends: show `done.answer` in place of the collected deltas.
+- If the model fails after the stream has started, the last event is `error` (`answer_failed`). A failed search is
+  still a plain `502`/`503` response before any event.
+- If the client disconnects, Footnote stops reading from Switchyard, which stops the model. An abandoned answer is
+  not stored.
+
 ## Chunking
 
 Documents are split into chunks of about 400 tokens (at most 512, estimated as characters / 3) with 60 tokens of
@@ -195,7 +227,7 @@ numbers. The `fixed` method cuts every 400 tokens without looking and exists as 
 | `GET /documents/{id}` | collection | One document and its processing status |
 | `DELETE /documents/{id}` | collection | Delete a document |
 | `POST /search` | collection | The chunks that best match a question, from vector and full-text search and reranking (`question`, `top_k` 1-40, default 5), and whether the best is good enough to answer from; `502` when the question cannot be embedded, `503` without a Switchyard key |
-| `POST /query` | collection | An answer from the collection's documents with numbered sources and checked citations (`question`); `502` when Switchyard fails, `503` without a Switchyard key |
+| `POST /query` | collection | An answer from the collection's documents with numbered sources and checked citations (`question`, `stream`); JSON, or server-sent events with `"stream": true`; `502` when Switchyard fails, `503` without a Switchyard key |
 | `GET /health` | none | Status, version, and documents embedded with another model; `503` when PostgreSQL is down |
 
 Errors are RFC 9457 problem details (`application/problem+json`) with a machine-readable `code`. A document

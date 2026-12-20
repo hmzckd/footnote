@@ -171,7 +171,7 @@ async def test_every_query_is_recorded(
     assert (record.answerable, record.grounded, record.reranked) == (True, True, True)
     assert record.chat_model == "chat-smart"
     assert record.prompt_tokens is not None and record.prompt_tokens > 0
-    assert set(record.timings) == {"embed", "search", "rerank", "answer", "total"}
+    assert set(record.timings) == {"embed", "search", "rerank", "first_token", "answer", "total"}
     unanswered = by_question[UNRELATED]
     assert (unanswered.answerable, unanswered.grounded, unanswered.chunk_ids) == (False, False, [])
     assert unanswered.chat_model is None
@@ -224,7 +224,7 @@ async def test_the_number_of_sources_is_a_setting(
 
 
 @pytest.mark.parametrize(
-    "body", [{"question": ""}, {"question": "q", "top_k": 3}, {"question": "q", "stream": True}]
+    "body", [{"question": ""}, {"question": "q", "top_k": 3}, {"question": "q", "stream": "maybe"}]
 )
 async def test_an_invalid_query_is_refused(api: AsyncClient, body: dict[str, object]) -> None:
     key = await new_collection(api, "portfolio")
