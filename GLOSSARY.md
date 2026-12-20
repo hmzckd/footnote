@@ -31,6 +31,10 @@
 | **Iterative scan** | A pgvector setting that keeps reading the HNSW index until enough rows pass the filter, instead of filtering only the first `ef_search` candidates. |
 | **Full-text search** | Finding the chunks that contain the question's words. It matches exact terms such as names and error codes. |
 | **Hybrid search** | Running vector and full-text search together and merging the two result lists. |
+| **Reciprocal Rank Fusion (RRF)** | Merging ranked lists by rank alone: each list adds `1 / (k + rank)` to a chunk's score (Footnote uses `k = 60`). Scores on different scales never have to be compared. |
+| **Inverse document frequency (IDF)** | How rare a term is in the collection: `ln(1 + (N - n + 0.5) / (n + 0.5))` for a term in `n` of `N` chunks. Footnote's full-text score adds up the IDF of the question's terms a chunk contains. |
+| **Stop word** | A word too common to search for (`the`, `not`, `do`). PostgreSQL's `english` configuration drops them from documents and questions. |
+| **Stemming** | Cutting a word to its root so that forms match each other: `pending`, `pend` and `pends` all become `pend`. |
 | **Reranking** | Scoring each candidate chunk against the question with a model that reads both together, then keeping the best few. |
 | **Citation** | A `[n]` marker in an answer that points to the chunk the sentence came from. |
 | **Grounded answer** | An answer whose statements come from the cited chunks and not from the model's own memory. |

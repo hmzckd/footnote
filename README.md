@@ -94,22 +94,34 @@ full-text search (GIN index). The heading path is embedded together with the chu
 
 ## Search
 
-`POST /search` embeds the question through Switchyard and returns the collection's closest chunks by cosine
-distance, with the file, heading path, pages, rank and distance of each, and how long each stage took. The
-question is embedded with the instruction Qwen3-Embedding expects for queries
-(`Instruct: Given a question, retrieve passages that answer it\nQuery:...`); documents are embedded without one.
-`FOOTNOTE_QUERY_INSTRUCTION=` turns it off for measurements.
+`POST /search` runs two searches over the collection's chunks and merges them:
+
+- **Vector search:** the question is embedded through Switchyard and the 40 chunks closest by cosine distance are
+  taken. The question is embedded with the instruction Qwen3-Embedding expects for queries
+  (`Instruct: Given a question, retrieve passages that answer it\nQuery:...`); documents are embedded without one.
+  `FOOTNOTE_QUERY_INSTRUCTION=` turns it off for measurements.
+- **Full-text search:** the 40 chunks that contain the most, and the rarest, of the question's terms. The question
+  goes through `websearch_to_tsquery('english', ...)`; a phrase such as `ORDER_NOT_PENDING` stays one term, and a
+  chunk scores the sum of the inverse document frequency (BM25's IDF) of the terms it contains, so a chunk does
+  not need every word of the question and a rare error code counts more than a common word.
+- **Reciprocal Rank Fusion:** each chunk scores `1 / (60 + vector rank) + 1 / (60 + text rank)`. A chunk found by
+  both searches comes before a chunk found by one ([ADR 0004](docs/adr/0004-fuse-vector-and-full-text-search-with-rrf-in-one-query.md)).
+
+Everything runs in one SQL statement. Each result carries both ranks, the cosine distance, the full-text score and
+the fused score, and the response says how long embedding and searching took.
 
 ```bash
 curl http://127.0.0.1:8710/search -H "Authorization: Bearer <collection key>" \
-  -H "Content-Type: application/json" -d '{"question": "How are orders locked?", "top_k": 5}'
+  -H "Content-Type: application/json" -d '{"question": "Why do I get ORDER_NOT_PENDING?", "top_k": 5}'
 ```
 
-The search runs with `hnsw.ef_search = 100` and `hnsw.iterative_scan = relaxed_order`
+`FOOTNOTE_SEARCH_MODE` is `hybrid` by default; `vector` and `text` run one search alone, for measurements.
+
+The vector search runs with `hnsw.ef_search = 100` and `hnsw.iterative_scan = relaxed_order`
 (`FOOTNOTE_HNSW_EF_SEARCH`, `FOOTNOTE_HNSW_ITERATIVE_SCAN`). The collection filter is applied after the HNSW index
 has found its candidates, so without iterative scans a collection that holds a fifth of the chunks gets only a
 handful of the 40 results it asked for; a test shows this (4 to 8 of 40 with `off`, 40 with `strict_order` or
-`relaxed_order`). `relaxed_order` may return the index's rows slightly out of order, so the query sorts them again
+`relaxed_order`). `relaxed_order` may return the index's rows slightly out of order, so the query ranks them again
 outside a materialized CTE with `ORDER BY distance + 0`: PostgreSQL 17 and later trust the CTE's own `ORDER BY`
 and would otherwise skip that sort. On small tables PostgreSQL picks an exact scan instead of the index, which is
 also correct.
@@ -133,7 +145,7 @@ numbers. The `fixed` method cuts every 400 tokens without looking and exists as 
 | `GET /documents` | collection | The collection's documents, newest first (`limit`, `offset`) |
 | `GET /documents/{id}` | collection | One document and its processing status |
 | `DELETE /documents/{id}` | collection | Delete a document |
-| `POST /search` | collection | The chunks closest to a question (`question`, `top_k` 1-40, default 10); `502` when Switchyard fails, `503` without a Switchyard key |
+| `POST /search` | collection | The chunks that best match a question, from vector and full-text search (`question`, `top_k` 1-40, default 10); `502` when Switchyard fails, `503` without a Switchyard key |
 | `GET /health` | none | Status, version, and documents embedded with another model; `503` when PostgreSQL is down |
 
 Errors are RFC 9457 problem details (`application/problem+json`) with a machine-readable `code`. A document

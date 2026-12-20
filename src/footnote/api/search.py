@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from footnote.api.auth import CollectionDep
 from footnote.models.switchyard import ModelError
 from footnote.problems import Problem
-from footnote.retrieval.search import Searcher
+from footnote.retrieval.search import Searcher, SearchMode
 
 router = APIRouter()
 
@@ -29,17 +29,21 @@ class SearchHit(BaseModel):
     page_from: int | None
     page_to: int | None
     text: str
-    vector_rank: int
-    vector_distance: float
+    vector_rank: int | None
+    vector_distance: float | None
+    text_rank: int | None
+    text_score: float | None
+    rrf_score: float
 
 
 class Timings(BaseModel):
     embed: float
-    vector: float
+    search: float
 
 
 class SearchResponse(BaseModel):
     question: str
+    mode: SearchMode
     embedding_model: str
     results: list[SearchHit]
     timings_ms: Timings
@@ -59,7 +63,8 @@ async def search(
         raise Problem(502, "embedding_failed", str(error)) from error
     return SearchResponse(
         question=body.question,
+        mode=searcher.mode,
         embedding_model=searcher.embedding_model,
         results=[SearchHit(**vars(hit)) for hit in result.hits],
-        timings_ms=Timings(embed=result.embed_ms, vector=result.vector_ms),
+        timings_ms=Timings(embed=result.embed_ms, search=result.search_ms),
     )

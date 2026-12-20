@@ -8,7 +8,8 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from footnote.models.switchyard import EMBEDDING_DIMENSIONS
-from footnote.retrieval.vector import HNSW_SETTINGS, NEAREST_CHUNKS
+from footnote.retrieval.hybrid import HYBRID_SEARCH
+from footnote.retrieval.vector import HNSW_SETTINGS
 
 BIG = uuid.UUID("00000000-0000-7000-8000-00000000000a")
 SMALL = uuid.UUID("00000000-0000-7000-8000-00000000000b")
@@ -36,7 +37,7 @@ FILL = [
     """,
 ]
 
-EXPLAIN = text("EXPLAIN (COSTS OFF) " + NEAREST_CHUNKS.text).bindparams(
+EXPLAIN = text("EXPLAIN (COSTS OFF) " + HYBRID_SEARCH.text).bindparams(
     bindparam("vector", type_=Vector(EMBEDDING_DIMENSIONS))
 )
 
@@ -55,6 +56,18 @@ def random_vector() -> list[float]:
     return [random.gauss(0, 1) for _ in range(EMBEDDING_DIMENSIONS)]
 
 
+def vectors_only(vector: list[float]) -> dict[str, object]:
+    return {
+        "collection_id": SMALL,
+        "question": "",
+        "vector": vector,
+        "vector_candidates": 40,
+        "text_candidates": 0,
+        "rrf_k": 60,
+        "limit": 40,
+    }
+
+
 @asynccontextmanager
 async def forced_hnsw(engine: AsyncEngine) -> AsyncIterator[AsyncConnection]:
     parameters = {"big": BIG, "small": SMALL, "total": TOTAL_CHUNKS, "big_chunks": BIG_CHUNKS}
@@ -71,13 +84,13 @@ async def forced_hnsw(engine: AsyncEngine) -> AsyncIterator[AsyncConnection]:
 
 
 async def test_a_filtered_hnsw_search_needs_iterative_scan(engine: AsyncEngine) -> None:
-    search = {"collection_id": SMALL, "vector": random_vector(), "limit": 40}
+    search = vectors_only(random_vector())
     found: dict[str, int] = {}
     async with forced_hnsw(engine) as connection:
         plan = "\n".join((await connection.execute(EXPLAIN, search)).scalars())
         for mode in ("off", "strict_order", "relaxed_order"):
             await connection.execute(HNSW_SETTINGS, {"ef_search": "40", "iterative_scan": mode})
-            found[mode] = len((await connection.execute(NEAREST_CHUNKS, search)).all())
+            found[mode] = len((await connection.execute(HYBRID_SEARCH, search)).all())
 
     assert "ix_chunks_embedding" in plan
     assert found["off"] < 20
@@ -90,9 +103,10 @@ async def test_relaxed_order_results_are_sorted_again(engine: AsyncEngine) -> No
         relaxed = {"ef_search": "40", "iterative_scan": "relaxed_order"}
         await connection.execute(HNSW_SETTINGS, relaxed)
         for _ in range(20):
-            search = {"collection_id": SMALL, "vector": random_vector(), "limit": 40}
+            search = vectors_only(random_vector())
             from_index = list((await connection.execute(INDEX_ORDER, search)).scalars())
-            returned = [row.distance for row in await connection.execute(NEAREST_CHUNKS, search)]
+            rows = await connection.execute(HYBRID_SEARCH, search)
+            returned = [row.vector_distance for row in rows]
             mixed += from_index != sorted(from_index)
             unsorted += returned != sorted(returned)
 

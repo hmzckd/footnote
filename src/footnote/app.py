@@ -11,8 +11,8 @@ from footnote.config import Settings
 from footnote.db.session import create_engine, session_factory
 from footnote.documents.store import DocumentStore
 from footnote.models.switchyard import Embedder, SwitchyardClient
+from footnote.retrieval.hybrid import HybridSearch
 from footnote.retrieval.search import Searcher
-from footnote.retrieval.vector import VectorSearch
 
 
 def create_app(settings: Settings, embedder: Embedder | None = None) -> FastAPI:
@@ -33,8 +33,12 @@ def create_app(settings: Settings, embedder: Embedder | None = None) -> FastAPI:
         question_embedder = embedder or client
         app.state.searcher = None
         if question_embedder is not None:
-            vectors = VectorSearch(sessions, settings.hnsw())
-            app.state.searcher = Searcher(question_embedder, vectors, settings.query_instruction)
+            app.state.searcher = Searcher(
+                question_embedder,
+                HybridSearch(sessions, settings.hnsw()),
+                settings.query_instruction,
+                settings.search(),
+            )
         try:
             yield
         finally:

@@ -5,6 +5,8 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from footnote.ingest.chunking import ChunkingOptions, Method
+from footnote.retrieval.hybrid import Candidates
+from footnote.retrieval.search import SearchMode, SearchOptions
 from footnote.retrieval.vector import HnswOptions, IterativeScan
 from footnote.worker.retries import RetryPolicy
 
@@ -41,6 +43,11 @@ class Settings(DatabaseSettings):
     hnsw_ef_search: int = Field(default=100, ge=1, le=1000)
     hnsw_iterative_scan: IterativeScan = "relaxed_order"
 
+    search_mode: SearchMode = "hybrid"
+    search_vector_candidates: int = Field(default=40, ge=1, le=200)
+    search_text_candidates: int = Field(default=40, ge=1, le=200)
+    rrf_k: int = Field(default=60, ge=1)
+
     chunker: Method = "structured"
     chunk_target_tokens: int = 400
     chunk_max_tokens: int = 512
@@ -64,3 +71,11 @@ class Settings(DatabaseSettings):
 
     def hnsw(self) -> HnswOptions:
         return HnswOptions(ef_search=self.hnsw_ef_search, iterative_scan=self.hnsw_iterative_scan)
+
+    def search(self) -> SearchOptions:
+        candidates = Candidates(
+            vector=self.search_vector_candidates,
+            text=self.search_text_candidates,
+            rrf_k=self.rrf_k,
+        )
+        return SearchOptions(mode=self.search_mode, candidates=candidates)
