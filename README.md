@@ -469,6 +469,7 @@ Footnote from `main`. On the evaluation set it measures:
 - **Search:** vector, full-text, hybrid, and hybrid with reranking, for each of the above (recall@1/5/10, MRR@10).
 - **The "don't know" threshold:** every rerank score limit from 0.05 to 0.7; the one with the most right decisions
   (answer or refuse) is chosen, and the answers are measured at it, graded by `qwen3:8b` as the judge.
+- **One question, streamed:** a question you can change, answered over server-sent events with its sources.
 - **Prompt injection:** a document that tells the model to ignore its rules, closes its source with a fake tag and
   adds a fake source; three questions show whether the answer obeys, repeats the fake fact or cites a source that was
   never given.
