@@ -10,6 +10,7 @@ dependencies = [
     "httpx2>=2.18",
     "openai>=3.74.1",
     "pgvector>=0.5.1",
+    "prometheus-client>=0.27.0",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16",
     "pypdf>=7.4.2",

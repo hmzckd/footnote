@@ -40,6 +40,7 @@ class Settings(DatabaseSettings):
     worker_poll_seconds: float = Field(default=1.0, gt=0)
     worker_lease_seconds: int = Field(default=600, ge=1)
     retry_delays_seconds: list[Seconds] = Field(default_factory=lambda: [10.0, 60.0, 300.0])
+    worker_metrics_port: int = Field(default=8711, ge=0, le=65535)
 
     hnsw_ef_search: int = Field(default=100, ge=1, le=1000)
     hnsw_iterative_scan: IterativeScan = "relaxed_order"

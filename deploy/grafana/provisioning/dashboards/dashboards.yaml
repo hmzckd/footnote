@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: footnote
+    folder: Footnote
+    type: file
+    allowUiUpdates: false
+    options:
+      path: ${GRAFANA_DASHBOARDS_DIR}

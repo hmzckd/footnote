@@ -16,6 +16,7 @@ from footnote.db.session import create_engine, session_factory
 from footnote.ingest.chunking import Chunk, chunk_pages
 from footnote.ingest.readers import NoText, Page, UnreadableDocument, read_document
 from footnote.ingest.types import EmptyDocument, UnsupportedType, detect_type
+from footnote.metrics import WorkerMetrics, serve_metrics
 from footnote.models.switchyard import SwitchyardClient
 from footnote.worker.queue import DocumentQueue
 from footnote.worker.worker import Worker
@@ -61,6 +62,12 @@ async def run_worker(settings: Settings) -> None:
         embedding_model=settings.embedding_model,
         timeout_seconds=settings.model_timeout_seconds,
     )
+    metrics = WorkerMetrics()
+    if settings.worker_metrics_port:
+        serve_metrics(metrics.registry, settings.host, settings.worker_metrics_port)
+        logging.getLogger(__name__).info(
+            "worker metrics on http://%s:%d/metrics", settings.host, settings.worker_metrics_port
+        )
     worker = Worker(
         document_queue(engine, settings),
         embedder,
@@ -68,6 +75,7 @@ async def run_worker(settings: Settings) -> None:
         settings.retries(),
         batch_size=settings.embedding_batch_size,
         poll_seconds=settings.worker_poll_seconds,
+        metrics=metrics,
     )
     try:
         await worker.run_forever()

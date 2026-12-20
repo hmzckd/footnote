@@ -2,6 +2,7 @@ import json
 from typing import Any
 
 import httpx2
+from fastapi import FastAPI
 from httpx2 import AsyncClient
 from pydantic import SecretStr
 from sqlalchemy import select
@@ -12,6 +13,7 @@ from footnote.app import create_app
 from footnote.config import Settings
 from footnote.db.models import QueryRecord
 from footnote.db.session import session_factory
+from footnote.metrics import ApiMetrics
 from footnote.worker.worker import Worker
 from tests.database.conftest import bearer
 from tests.database.test_query_api import LOCKED, UNRELATED
@@ -175,8 +177,9 @@ async def test_a_client_that_leaves_stops_the_switchyard_request(
                 "switchyard_key": SecretStr("sk-sy-test"),
             }
         )
+        app = create_app(settings)
         async with (
-            running_server(create_app(settings)) as footnote,
+            running_server(app) as footnote,
             httpx2.AsyncClient(base_url=footnote, timeout=10) as client,
         ):
             body = {"question": LOCKED, "stream": True}
@@ -186,5 +189,11 @@ async def test_a_client_that_leaves_stops_the_switchyard_request(
                         break
 
             await eventually(lambda: fake.chat_stream_results == [False])
+            await eventually(lambda: abandoned(app) == 1)
 
     assert 0 < fake.chat_streamed_tokens < 100
+
+
+def abandoned(app: FastAPI) -> float | None:
+    metrics: ApiMetrics = app.state.metrics
+    return metrics.registry.get_sample_value("footnote_answers_total", {"result": "abandoned"})

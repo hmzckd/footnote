@@ -5,6 +5,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from footnote.api.auth import CollectionDep
+from footnote.metrics import ApiMetrics
 from footnote.models.switchyard import ModelError
 from footnote.problems import Problem
 from footnote.retrieval.search import Searcher, SearchMode
@@ -64,12 +65,15 @@ async def search(
     if searcher is None:
         detail = "Set FOOTNOTE_SWITCHYARD_KEY so that questions can be embedded."
         raise Problem(503, "search_unavailable", detail)
+    metrics: ApiMetrics = request.app.state.metrics
     try:
         result = await searcher.search(
             collection.id, body.question, body.top_k, body.mode, body.rerank
         )
     except ModelError as error:
+        metrics.model_failed("embed")
         raise Problem(502, "embedding_failed", str(error)) from error
+    metrics.searched("search", result)
     return SearchResponse(
         question=body.question,
         mode=result.mode,

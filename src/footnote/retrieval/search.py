@@ -11,6 +11,7 @@ from footnote.retrieval.hybrid import Candidates, Hit, HybridSearch
 logger = logging.getLogger(__name__)
 
 SearchMode = Literal["hybrid", "vector", "text"]
+RerankState = Literal["reranked", "skipped", "failed"]
 
 
 def query_text(question: str, instruction: str) -> str:
@@ -62,6 +63,7 @@ class SearchResult:
     rerank_model: str | None
     hits: list[Hit]
     reranked: bool
+    rerank_failed: bool
     answerable: bool
     embed_ms: float
     search_ms: float
@@ -113,14 +115,16 @@ class Searcher:
             collection_id, question, vector, self.options.for_mode(mode), pool_size
         )
         searched = time.perf_counter()
-        hits, reranked = await self.rerank(reranker, question, pool)
+        hits, state = await self.rerank(reranker, question, pool)
         reranked_at = time.perf_counter()
         hits = hits[:top_k]
+        reranked = state == "reranked"
         return SearchResult(
             mode=mode,
             rerank_model=reranker.model if reranker is not None else None,
             hits=hits,
             reranked=reranked,
+            rerank_failed=state == "failed",
             answerable=answerable(hits, reranked, self.options.threshold),
             embed_ms=milliseconds(started, embedded) if vector is not None else 0.0,
             search_ms=milliseconds(embedded, searched),
@@ -129,15 +133,15 @@ class Searcher:
 
     async def rerank(
         self, reranker: Reranker | None, question: str, pool: list[Hit]
-    ) -> tuple[list[Hit], bool]:
+    ) -> tuple[list[Hit], RerankState]:
         if reranker is None:
-            return pool, False
+            return pool, "skipped"
         if not pool:
-            return pool, True
+            return pool, "reranked"
         try:
             scores = await reranker.rerank(question, [passage(hit) for hit in pool])
         except ModelError as error:
             logger.warning("reranking failed, keeping the fused order: %s", error)
-            return pool, False
+            return pool, "failed"
         order = sorted(range(len(pool)), key=lambda index: -scores[index])
-        return [replace(pool[index], rerank_score=scores[index]) for index in order], True
+        return [replace(pool[index], rerank_score=scores[index]) for index in order], "reranked"

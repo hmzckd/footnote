@@ -9,6 +9,7 @@ from footnote.answer.answerer import Answerer, AnswerFailed, Draft
 from footnote.answer.result import Answer
 from footnote.api.auth import CollectionDep
 from footnote.api.search import Question
+from footnote.metrics import ApiMetrics
 from footnote.models.chat import Delta
 from footnote.models.switchyard import ModelError
 from footnote.problems import Problem
@@ -127,24 +128,33 @@ def sse(event: str, data: BaseModel) -> str:
     return f"event: {event}\ndata: {data.model_dump_json()}\n\n"
 
 
-async def events(answerer: Answerer, draft: Draft) -> AsyncIterator[str]:
-    yield sse(
-        "sources",
-        SourcesEvent(
-            id=draft.id,
-            answerable=draft.found.answerable,
-            reranked=draft.found.reranked,
-            sources=numbered(draft.sources),
-        ),
-    )
+async def events(answerer: Answerer, draft: Draft, metrics: ApiMetrics) -> AsyncIterator[str]:
+    ended = False
     try:
-        async for event in answerer.stream(draft):
-            if isinstance(event, Delta):
-                yield sse("delta", DeltaEvent(text=event.text))
-            else:
-                yield sse("done", summary(event))
-    except AnswerFailed as error:
-        yield sse("error", ErrorEvent(code="answer_failed", detail=str(error)))
+        yield sse(
+            "sources",
+            SourcesEvent(
+                id=draft.id,
+                answerable=draft.found.answerable,
+                reranked=draft.found.reranked,
+                sources=numbered(draft.sources),
+            ),
+        )
+        try:
+            async for event in answerer.stream(draft):
+                if isinstance(event, Delta):
+                    yield sse("delta", DeltaEvent(text=event.text))
+                else:
+                    ended = True
+                    metrics.answered(event)
+                    yield sse("done", summary(event))
+        except AnswerFailed as error:
+            ended = True
+            metrics.failed()
+            yield sse("error", ErrorEvent(code="answer_failed", detail=str(error)))
+    finally:
+        if not ended:
+            metrics.abandoned()
 
 
 @router.post("/query", response_model=None)
@@ -155,19 +165,25 @@ async def query(
     if answerer is None:
         detail = "Set FOOTNOTE_SWITCHYARD_KEY so that questions can be answered."
         raise Problem(503, "answer_unavailable", detail)
+    metrics: ApiMetrics = request.app.state.metrics
     try:
-        if body.stream:
-            draft = await answerer.search(collection.id, body.question)
-            return StreamingResponse(
-                events(answerer, draft),
-                media_type="text/event-stream",
-                headers={"cache-control": "no-cache", "x-accel-buffering": "no"},
-            )
-        answer = await answerer.answer(collection.id, body.question)
-    except AnswerFailed as error:
-        raise Problem(502, "answer_failed", str(error)) from error
+        draft = await answerer.search(collection.id, body.question)
     except ModelError as error:
+        metrics.model_failed("embed")
         raise Problem(502, "embedding_failed", str(error)) from error
+    metrics.searched("query", draft.found)
+    if body.stream:
+        return StreamingResponse(
+            events(answerer, draft, metrics),
+            media_type="text/event-stream",
+            headers={"cache-control": "no-cache", "x-accel-buffering": "no"},
+        )
+    try:
+        answer = await answerer.answer(draft)
+    except AnswerFailed as error:
+        metrics.failed()
+        raise Problem(502, "answer_failed", str(error)) from error
+    metrics.answered(answer)
     return QueryResponse(
         **summary(answer).model_dump(),
         question=answer.question,

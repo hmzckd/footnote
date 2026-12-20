@@ -55,14 +55,13 @@ class Answerer:
         found = await self.searcher.search(collection_id, question, self.options.sources)
         return Draft(uuid.uuid7(), collection_id, question, found, started)
 
-    async def answer(self, collection_id: uuid.UUID, question: str) -> Answer:
-        draft = await self.search(collection_id, question)
+    async def answer(self, draft: Draft) -> Answer:
         asked = time.perf_counter()
         completion = None
         if draft.found.answerable:
             try:
                 completion = await self.chat.complete(
-                    build_messages(question, draft.sources),
+                    build_messages(draft.question, draft.sources),
                     self.options.max_tokens,
                     self.options.temperature,
                 )

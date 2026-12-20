@@ -55,6 +55,14 @@
 | **Judge model** | A model that grades another model's answers: which expected points they state and which claims no source supports. |
 | **Correctness** | The share of a question's expected points that the answer states. A wrong refusal scores 0. |
 | **Faithfulness** | An answer is faithful when the judge finds no claim in it that the sources do not support. |
+| **Metric** | A number a process publishes about itself over time, such as answers per minute. Prometheus reads Footnote's at `/metrics`. |
+| **Counter** | A metric that only goes up (answers so far); `rate()` turns it into a speed per second. |
+| **Gauge** | A metric that goes up and down (documents queued right now). |
+| **Histogram** | A metric that counts observations per bucket (`le="0.5"`: at most half a second), so Prometheus can estimate percentiles. |
+| **p95** | The value 95% of observations stay under: the time the slowest 1 in 20 questions waits. |
+| **Scrape** | One read of a `/metrics` page by Prometheus, every 5 seconds here. |
+| **Label** | A name-value pair that splits a metric into series (`result="not_found"`). Each value is a new series, so labels must come from a short fixed list. |
+| **Abandoned stream** | A streamed answer whose client left before the end. The model is stopped and nothing is stored; only the metric counts it. |
 | **Stemming** | Cutting a word to its root so that forms match each other: `pending`, `pend` and `pends` all become `pend`. |
 | **Switchyard** | The LLM gateway that every model call goes through. |
 | **Token** | The unit models read and write. A word is usually one to three tokens. |

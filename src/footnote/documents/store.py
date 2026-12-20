@@ -88,3 +88,18 @@ class DocumentStore:
         async with self.sessions() as session:
             rows = (await session.execute(statement)).all()
         return {name: count for name, count in rows if name is not None}
+
+    async def count_by_status(self) -> dict[str, int]:
+        statement = select(Document.status, func.count()).group_by(Document.status)
+        async with self.sessions() as session:
+            rows = (await session.execute(statement)).all()
+        return {status: count for status, count in rows}
+
+    async def oldest_due_seconds(self) -> float:
+        waited = func.extract("epoch", func.now() - func.min(Document.next_attempt_at))
+        statement = select(waited).where(
+            Document.status == "queued", Document.next_attempt_at <= func.now()
+        )
+        async with self.sessions() as session:
+            seconds = await session.scalar(statement)
+        return float(seconds or 0.0)

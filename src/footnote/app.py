@@ -6,12 +6,13 @@ from fastapi import FastAPI
 from footnote import __version__
 from footnote.answer.answerer import Answerer
 from footnote.answer.store import QueryStore
-from footnote.api import collections, documents, health, query, search
+from footnote.api import collections, documents, health, metrics, query, search
 from footnote.api.errors import register_error_handlers
 from footnote.collections.store import CollectionStore
 from footnote.config import Settings
 from footnote.db.session import create_engine, session_factory
 from footnote.documents.store import DocumentStore
+from footnote.metrics import ApiMetrics
 from footnote.models.clients import ModelClients, switchyard_clients
 from footnote.retrieval.hybrid import HybridSearch
 from footnote.retrieval.search import Searcher
@@ -50,10 +51,12 @@ def create_app(settings: Settings, models: ModelClients | None = None) -> FastAP
 
     app = FastAPI(title="Footnote", version=__version__, lifespan=lifespan)
     app.state.settings = settings
+    app.state.metrics = ApiMetrics()
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(collections.router)
     app.include_router(documents.router)
     app.include_router(search.router)
     app.include_router(query.router)
+    app.include_router(metrics.router)
     return app

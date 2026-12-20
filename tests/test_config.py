@@ -93,3 +93,8 @@ def test_search_defaults_follow_the_spec() -> None:
     assert options.rerank_candidates == 30
     assert options.threshold.min_rerank_score == 0.2
     assert options.threshold.max_vector_distance == 0.55
+
+
+def test_the_worker_serves_metrics_on_8711_unless_turned_off() -> None:
+    assert Settings(_env_file=None).worker_metrics_port == 8711
+    assert Settings(_env_file=None, worker_metrics_port=0).worker_metrics_port == 0

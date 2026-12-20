@@ -19,12 +19,13 @@ and cost tracking come from one place. Everything runs locally; tests and CI use
 | Web | FastAPI, Pydantic, uvicorn |
 | Data | PostgreSQL 18 with pgvector |
 | Models | Through Switchyard |
+| Monitoring | prometheus-client, Prometheus, Grafana |
 | Quality | pytest, ruff, mypy (strict) |
 
 ## Run locally
 
 1. Install [uv](https://docs.astral.sh/uv/) and Docker.
-2. Start PostgreSQL:
+2. Start PostgreSQL, Prometheus and Grafana:
 
    ```bash
    docker compose up -d
@@ -240,6 +241,45 @@ uv run python -m footnote.eval answer --label local --judge chat-smart
 It reads the same settings as the service (`FOOTNOTE_ADMIN_KEY`, `FOOTNOTE_MIN_RERANK_SCORE`, ...). The tests run it
 with fake models; real numbers need the real models.
 
+## Metrics
+
+The API serves its metrics at `GET /metrics` and every worker at `http://127.0.0.1:8711/metrics`
+(`FOOTNOTE_WORKER_METRICS_PORT`, `0` turns it off), in the Prometheus text format. Neither needs a key, so keep both
+ports private ([ADR 0009](docs/adr/0009-count-what-each-question-and-document-costs-in-prometheus-metrics.md)).
+
+| Metric | Type | Labels |
+|---|---|---|
+| `footnote_searches_total` | counter | endpoint (`search`, `query`), mode, reranked |
+| `footnote_stage_seconds` | histogram | endpoint, stage (`embed`, `search`, `rerank`; for `query` also `first_token`, `answer`, `total`) |
+| `footnote_answers_total` | counter | result (`grounded`, `ungrounded`, `not_found`, `failed`, `abandoned`) |
+| `footnote_citations_total` | counter | kind (`valid`, `dropped`) |
+| `footnote_answer_tokens_total` | counter | direction (`prompt`, `completion`) |
+| `footnote_model_errors_total` | counter | model (`embed`, `rerank`, `chat`) |
+| `footnote_documents` | gauge | status (`queued`, `processing`, `ready`, `failed`) |
+| `footnote_queue_oldest_due_seconds` | gauge | none |
+| `footnote_database_up` | gauge | none |
+| `footnote_documents_processed_total` | counter (worker) | result (`ready`, `retry`, `failed`, `dropped`) |
+| `footnote_processing_seconds` | histogram (worker) | result |
+| `footnote_embedding_batch_seconds` | histogram (worker) | none |
+| `footnote_chunks_embedded_total` | counter (worker) | none |
+
+- **`abandoned`** counts streamed answers whose client left before the end; the model was stopped and nothing was
+  stored, so these appear only here.
+- **The queue gauges are read from PostgreSQL** at every scrape. When the database is down, `/metrics` still answers,
+  with `footnote_database_up 0`.
+- **No collection in the labels.** Collections keep growing, and every one would multiply every series. Per
+  collection detail is in the `queries` table.
+- Every series starts at 0, so the first request after a start is counted by `rate()` and `increase()`.
+
+`docker compose up -d` also starts Prometheus on <http://127.0.0.1:9096> (it reads the API, the worker and
+Switchyard every 5 seconds) and Grafana on <http://127.0.0.1:3011>, which opens the Footnote dashboard without a
+login: questions per minute, the "don't know" share, answers without a valid citation, abandoned streams, where a
+question's time goes (p95 per stage), searches and model errors, Switchyard's own request time per alias, documents by
+status, the worker's throughput and processing time, and the last 20 questions from PostgreSQL. Switchyard's own
+dashboard stays in the Switchyard repository. Prometheus reaches the processes through `host.docker.internal`; on
+Linux, start the API and the worker with `FOOTNOTE_HOST=0.0.0.0` so that they listen beyond `127.0.0.1` (on a
+trusted network only).
+
 ## Chunking
 
 Documents are split into chunks of about 400 tokens (at most 512, estimated as characters / 3) with 60 tokens of
@@ -262,6 +302,7 @@ numbers. The `fixed` method cuts every 400 tokens without looking and exists as 
 | `POST /search` | collection | The chunks that best match a question, from vector and full-text search and reranking (`question`, `top_k` 1-40, default 5, optional `mode` and `rerank`), and whether the best is good enough to answer from; `502` when the question cannot be embedded, `503` without a Switchyard key |
 | `POST /query` | collection | An answer from the collection's documents with numbered sources and checked citations (`question`, `stream`); JSON, or server-sent events with `"stream": true`; `502` when Switchyard fails, `503` without a Switchyard key |
 | `GET /health` | none | Status, version, and documents embedded with another model; `503` when PostgreSQL is down |
+| `GET /metrics` | none | Prometheus metrics of the API and the document queue |
 
 Errors are RFC 9457 problem details (`application/problem+json`) with a machine-readable `code`. A document
 of another collection answers `404`, as if it did not exist.
