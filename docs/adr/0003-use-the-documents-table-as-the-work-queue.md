@@ -41,5 +41,6 @@ table itself.
   document is processed once.
 - Each idle worker asks PostgreSQL once a second. That is fine for a handful of workers; hundreds would call for
   `LISTEN/NOTIFY` or a broker.
-- A crashed worker leaves its document in `processing` until the lease runs out. Taking such documents back and
-  retrying failures with a delay is the next step.
+- A crashed worker leaves its document in `processing` until the lease runs out. Before it looks for work, every
+  worker puts documents with an expired lease back in the queue, or marks them `failed` once they have used up
+  their attempts, so a file that crashes the worker every time cannot loop forever.

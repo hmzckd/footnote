@@ -5,10 +5,17 @@ import openai
 from openai import AsyncOpenAI
 
 EMBEDDING_DIMENSIONS = 1024
+RETRYABLE_STATUSES = frozenset({408, 429})
 
 
 class ModelError(Exception):
-    pass
+    def __init__(self, message: str, retryable: bool) -> None:
+        super().__init__(message)
+        self.retryable = retryable
+
+
+def can_retry(status: int) -> bool:
+    return status in RETRYABLE_STATUSES or status >= 500
 
 
 class Embedder(Protocol):
@@ -40,13 +47,21 @@ class SwitchyardClient:
             response = await self.client.embeddings.create(
                 model=self.model, input=texts, encoding_format="float"
             )
+        except openai.APIStatusError as error:
+            message = f"embedding request failed: {error}"
+            raise ModelError(message, retryable=can_retry(error.status_code)) from error
+        except openai.APIConnectionError as error:
+            message = f"embedding request failed: {error}"
+            raise ModelError(message, retryable=True) from error
         except openai.APIError as error:
-            raise ModelError(f"embedding request failed: {error}") from error
+            raise ModelError(f"embedding request failed: {error}", retryable=False) from error
         vectors = [item.embedding for item in sorted(response.data, key=lambda item: item.index)]
         if len(vectors) != len(texts):
-            raise ModelError(f"asked for {len(texts)} embeddings, got {len(vectors)}")
+            message = f"asked for {len(texts)} embeddings, got {len(vectors)}"
+            raise ModelError(message, retryable=False)
         if any(len(vector) != EMBEDDING_DIMENSIONS for vector in vectors):
-            raise ModelError(f"embeddings must have {EMBEDDING_DIMENSIONS} dimensions")
+            message = f"embeddings must have {EMBEDDING_DIMENSIONS} dimensions"
+            raise ModelError(message, retryable=False)
         return vectors
 
     async def close(self) -> None:

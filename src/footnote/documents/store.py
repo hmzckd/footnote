@@ -3,7 +3,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -77,3 +77,14 @@ class DocumentStore:
         )
         async with self.sessions.begin() as session:
             return await session.scalar(statement) is not None
+
+    async def other_embedding_models(self, model: str) -> dict[str, int]:
+        statement = (
+            select(Document.embedding_model, func.count())
+            .where(Document.embedding_model.is_not(None), Document.embedding_model != model)
+            .group_by(Document.embedding_model)
+            .order_by(Document.embedding_model)
+        )
+        async with self.sessions() as session:
+            rows = (await session.execute(statement)).all()
+        return {name: count for name, count in rows if name is not None}

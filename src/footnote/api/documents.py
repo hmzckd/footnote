@@ -26,8 +26,11 @@ class DocumentView(BaseModel):
     size_bytes: int
     status: str
     attempts: int
+    next_attempt_at: datetime
     error: str | None
     chunk_count: int | None
+    embedding_model: str | None
+    chunker: str | None
     created_at: datetime
     updated_at: datetime
 

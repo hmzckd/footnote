@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import pytest
 from pydantic import ValidationError
 
@@ -34,6 +36,7 @@ def test_environment_variables_override_defaults(monkeypatch: pytest.MonkeyPatch
         ("FOOTNOTE_CHUNKER", "smart"),
         ("FOOTNOTE_CHUNK_OVERLAP_TOKENS", "400"),
         ("FOOTNOTE_CHUNK_TARGET_TOKENS", "600"),
+        ("FOOTNOTE_RETRY_DELAYS_SECONDS", "[10, 0]"),
     ],
 )
 def test_invalid_values_stop_the_app_from_starting(
@@ -62,3 +65,18 @@ def test_chunking_defaults_follow_the_spec() -> None:
         512,
         60,
     )
+
+
+def test_retry_delays_come_from_a_json_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FOOTNOTE_RETRY_DELAYS_SECONDS", "[1, 2.5]")
+
+    retries = Settings(_env_file=None).retries()
+
+    assert retries.delays == (timedelta(seconds=1), timedelta(seconds=2.5))
+    assert retries.max_attempts == 3
+
+
+def test_the_default_retries_wait_ten_seconds_a_minute_and_five_minutes() -> None:
+    retries = Settings(_env_file=None).retries()
+
+    assert retries.delays == (timedelta(seconds=10), timedelta(minutes=1), timedelta(minutes=5))

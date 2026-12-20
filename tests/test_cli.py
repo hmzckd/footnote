@@ -5,9 +5,14 @@ import pytest
 from footnote.__main__ import main, parse_args
 
 
-@pytest.mark.parametrize("command", ["api", "worker"])
-def test_api_and_worker_are_commands(command: str) -> None:
+@pytest.mark.parametrize("command", ["api", "worker", "reindex"])
+def test_api_worker_and_reindex_are_commands(command: str) -> None:
     assert parse_args([command]).command == command
+
+
+def test_reindex_can_be_limited_to_failed_documents() -> None:
+    assert parse_args(["reindex"]).failed is False
+    assert parse_args(["reindex", "--failed"]).failed is True
 
 
 @pytest.mark.parametrize("argv", [[], ["serve"]])

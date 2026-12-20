@@ -40,6 +40,8 @@ async def test_an_upload_is_queued_for_processing(api: AsyncClient) -> None:
     assert document["status"] == "queued"
     assert document["attempts"] == 0
     assert document["chunk_count"] is None
+    assert document["embedding_model"] is None
+    assert "next_attempt_at" in document
     assert "content" not in document
 
 

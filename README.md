@@ -58,6 +58,12 @@ and cost tracking come from one place. Everything runs locally; tests and CI use
    uv run footnote chunk README.md
    ```
 
+7. Queue documents again after changing the embedding model:
+
+   ```bash
+   uv run footnote reindex
+   ```
+
 Settings come from `FOOTNOTE_*` environment variables or a `.env` file; see `.env.example`.
 
 ## Processing documents
@@ -65,8 +71,22 @@ Settings come from `FOOTNOTE_*` environment variables or a `.env` file; see `.en
 An upload only stores the file and queues it. `footnote worker` takes queued documents one at a time with
 `FOR UPDATE SKIP LOCKED`, so any number of workers can run side by side without taking the same document. It reads
 the file, chunks it, sends the chunks to Switchyard's `embed` alias in batches of 32 (1,024-dimension vectors), and
-writes the chunks and the document's `ready` status in one transaction. A document that cannot be read, or whose
-embeddings fail, becomes `failed` with the reason in `error`.
+writes the chunks and the document's `ready` status in one transaction.
+
+What happens when something goes wrong depends on what went wrong:
+
+| Problem | What the worker does |
+|---|---|
+| Switchyard answers `429` or `5xx`, times out or cannot be reached | Queues the document again after 10 s, 60 s and 5 min; the fourth failure is final (`FOOTNOTE_RETRY_DELAYS_SECONDS`) |
+| Switchyard answers another `4xx` (bad key, alias not allowed) | `failed` at once; a retry would get the same answer |
+| The file cannot be read (a scanned PDF, a broken file) | `failed` at once |
+| A worker stops while it holds a document | The document's 10-minute lease runs out and the next worker queues it again; after four attempts it is `failed` |
+| PostgreSQL is down | The worker waits, doubling the pause up to 30 s, and carries on when the database is back |
+
+The reason is kept in the document's `error`. `footnote reindex` queues every `ready` and `failed` document again
+(`--failed` only the failed ones), for example after the embedding model changed. Old chunks stay searchable until
+the new ones replace them. `GET /health` counts the documents embedded with a model other than
+`FOOTNOTE_EMBEDDING_MODEL` and warns about them.
 
 Each chunk is stored with its embedding (pgvector HNSW index, cosine distance) and a generated `tsvector` for
 full-text search (GIN index). The heading path is embedded together with the chunk's text.
@@ -90,7 +110,7 @@ numbers. The `fixed` method cuts every 400 tokens without looking and exists as 
 | `GET /documents` | collection | The collection's documents, newest first (`limit`, `offset`) |
 | `GET /documents/{id}` | collection | One document and its processing status |
 | `DELETE /documents/{id}` | collection | Delete a document |
-| `GET /health` | none | Liveness |
+| `GET /health` | none | Status, version, and documents embedded with another model; `503` when PostgreSQL is down |
 
 Errors are RFC 9457 problem details (`application/problem+json`) with a machine-readable `code`. A document
 of another collection answers `404`, as if it did not exist.

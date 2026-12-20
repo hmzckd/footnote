@@ -19,6 +19,10 @@
 | **Worker** | The `footnote worker` process that turns queued documents into chunks and embeddings. Several can run at once. |
 | **Lease** | The time until which a worker owns a document it took (`locked_until`). Only the lease holder may write the result. |
 | **SKIP LOCKED** | A PostgreSQL option that makes a query pass over rows another transaction has locked, so workers never wait for or share a document. |
+| **Retry with backoff** | Trying a failed call again after a pause that grows each time (10 s, 60 s, 5 min), so a short outage heals by itself and a long one is not hammered. |
+| **Retryable error** | An error that may go away by itself (`429`, `5xx`, a timeout). A bad key or a broken file is not retryable. |
+| **Reindex** | Processing documents again, for example after the embedding model changed, so that all chunks are embedded by the same model. |
+| **Stale document** | A document whose chunks were embedded with another model than the current one. Its vectors cannot be compared with new questions. |
 | **Embedding** | A list of numbers that stands for the meaning of a text. Texts with similar meaning have embeddings that are close to each other. |
 | **HNSW** | The approximate nearest-neighbour index pgvector uses for embeddings: fast, but it may miss a close vector. |
 | **Vector search** | Finding the chunks whose embeddings are closest to the question's embedding. It matches meaning, even with different words. |

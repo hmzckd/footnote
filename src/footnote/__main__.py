@@ -7,8 +7,10 @@ from datetime import timedelta
 from pathlib import Path
 
 import uvicorn
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from footnote.app import create_app
+from footnote.clock import SystemClock
 from footnote.config import Settings
 from footnote.db.session import create_engine, session_factory
 from footnote.ingest.chunking import Chunk, chunk_pages
@@ -26,6 +28,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("api", help="serve the HTTP API")
     commands.add_parser("worker", help="process queued documents")
+    reindex = commands.add_parser("reindex", help="queue documents to be processed again")
+    reindex.add_argument(
+        "--failed", action="store_true", help="queue only the documents that failed"
+    )
     read = commands.add_parser("read", help="print the text Footnote reads from a file")
     read.add_argument("path", type=Path)
     chunk = commands.add_parser("chunk", help="print the chunks Footnote makes from a file")
@@ -55,11 +61,11 @@ async def run_worker(settings: Settings) -> None:
         embedding_model=settings.embedding_model,
         timeout_seconds=settings.model_timeout_seconds,
     )
-    queue = DocumentQueue(session_factory(engine), timedelta(seconds=settings.worker_lease_seconds))
     worker = Worker(
-        queue,
+        document_queue(engine, settings),
         embedder,
         settings.chunking(),
+        settings.retries(),
         batch_size=settings.embedding_batch_size,
         poll_seconds=settings.worker_poll_seconds,
     )
@@ -67,6 +73,20 @@ async def run_worker(settings: Settings) -> None:
         await worker.run_forever()
     finally:
         await embedder.close()
+        await engine.dispose()
+
+
+def document_queue(engine: AsyncEngine, settings: Settings) -> DocumentQueue:
+    lease = timedelta(seconds=settings.worker_lease_seconds)
+    return DocumentQueue(session_factory(engine), lease, SystemClock())
+
+
+async def reindex(settings: Settings, only_failed: bool) -> int:
+    engine = create_engine(settings.database_url)
+    try:
+        statuses = ["failed"] if only_failed else ["ready", "failed"]
+        return await document_queue(engine, settings).requeue(statuses)
+    finally:
         await engine.dispose()
 
 
@@ -139,6 +159,9 @@ def main(argv: Sequence[str] | None = None) -> None:
             asyncio.run(run_worker(settings))
         except KeyboardInterrupt:
             logging.getLogger(__name__).info("worker stopped")
+    elif args.command == "reindex":
+        count = asyncio.run(reindex(settings, args.failed))
+        print(f"queued {count} documents")
 
 
 if __name__ == "__main__":

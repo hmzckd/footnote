@@ -56,6 +56,11 @@ class Document(Base):
             "next_attempt_at",
             postgresql_where="status = 'queued'",
         ),
+        Index(
+            "ix_documents_processing",
+            "locked_until",
+            postgresql_where="status = 'processing'",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid7)

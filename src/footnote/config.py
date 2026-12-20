@@ -1,10 +1,13 @@
-from typing import Literal, Self
+from datetime import timedelta
+from typing import Annotated, Literal, Self
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from footnote.ingest.chunking import ChunkingOptions, Method
+from footnote.worker.retries import RetryPolicy
 
+Seconds = Annotated[float, Field(gt=0)]
 LogLevel = Literal["debug", "info", "warning", "error"]
 
 
@@ -31,6 +34,7 @@ class Settings(DatabaseSettings):
 
     worker_poll_seconds: float = Field(default=1.0, gt=0)
     worker_lease_seconds: int = Field(default=600, ge=1)
+    retry_delays_seconds: list[Seconds] = Field(default_factory=lambda: [10.0, 60.0, 300.0])
 
     chunker: Method = "structured"
     chunk_target_tokens: int = 400
@@ -49,3 +53,6 @@ class Settings(DatabaseSettings):
             max_tokens=self.chunk_max_tokens,
             overlap_tokens=self.chunk_overlap_tokens,
         )
+
+    def retries(self) -> RetryPolicy:
+        return RetryPolicy(tuple(timedelta(seconds=delay) for delay in self.retry_delays_seconds))

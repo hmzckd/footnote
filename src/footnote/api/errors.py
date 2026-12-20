@@ -3,6 +3,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import InterfaceError, OperationalError
 from starlette.exceptions import HTTPException
 
 from footnote.problems import Problem, invalid_request
@@ -49,6 +50,12 @@ async def http_handler(request: Request, error: Exception) -> JSONResponse:
     return problem_response(Problem(error.status_code, "http_error", str(error.detail)))
 
 
+async def database_handler(request: Request, error: Exception) -> JSONResponse:
+    logger.warning("database unavailable on %s %s", request.method, request.url.path)
+    detail = "The database is not reachable. Try again shortly."
+    return problem_response(Problem(503, "database_unavailable", detail))
+
+
 async def unexpected_handler(request: Request, error: Exception) -> JSONResponse:
     logger.exception("unexpected error on %s %s", request.method, request.url.path)
     return problem_response(Problem(500, "internal_error", "Internal server error."))
@@ -58,4 +65,6 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(Problem, problem_handler)
     app.add_exception_handler(RequestValidationError, validation_handler)
     app.add_exception_handler(HTTPException, http_handler)
+    app.add_exception_handler(OperationalError, database_handler)
+    app.add_exception_handler(InterfaceError, database_handler)
     app.add_exception_handler(Exception, unexpected_handler)
