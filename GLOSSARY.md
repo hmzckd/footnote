@@ -70,6 +70,8 @@
 | **Key file** | The file `FOOTNOTE_SWITCHYARD_KEY_FILE` names. `bootstrap` writes the key there; the API and the worker read it, so the key never appears in compose files. |
 | **Pinned commit** | Building Switchyard from one exact commit, so a change in Switchyard reaches Footnote only when the commit in `compose.yaml` is moved. |
 | **Smoke test** | A short end-to-end check that the assembled system works at all: upload, wait, search, ask. It does not measure quality. |
+| **GGUF** | The single-file model format llama.cpp reads: weights and tokenizer together, in full (FP16) or reduced precision. The reranker runs from the FP16 file. |
+| **Warm-up** | A first request that only makes a server load its model into memory, so that the first measured question does not pay for the loading. |
 | **Stemming** | Cutting a word to its root so that forms match each other: `pending`, `pend` and `pends` all become `pend`. |
 | **Switchyard** | The LLM gateway that every model call goes through. |
 | **Token** | The unit models read and write. A word is usually one to three tokens. |

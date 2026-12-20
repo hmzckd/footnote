@@ -7,6 +7,7 @@ from typing import Any
 from footnote.eval.metrics import (
     SearchRecord,
     SweepRow,
+    best_row,
     mrr_at,
     percentile,
     recall_at,
@@ -75,7 +76,26 @@ def sweep_lines(title: str, rows: Sequence[SweepRow], current: float) -> list[st
         for row in rows
     ]
     header = ("Limit", "Right refusals", "Wrong refusals", "Accuracy")
-    return ["", f"### {title}", "", *table(header, body)]
+    lines = ["", f"### {title}", "", *table(header, body)]
+    best = best_row(rows)
+    if best is not None:
+        lines += [
+            "",
+            f"Best limit on this set: **{best.limit:g}** "
+            f"({share(best.accuracy)} of decisions right, "
+            f"{best.correct} of {best.unanswerable} right refusals, "
+            f"{best.wrong} of {best.answerable} wrong refusals).",
+        ]
+    return lines
+
+
+def best_limits(sweeps: dict[str, list[SweepRow]]) -> dict[str, float]:
+    limits: dict[str, float] = {}
+    for name, rows in sweeps.items():
+        best = best_row(rows)
+        if best is not None:
+            limits[name] = best.limit
+    return limits
 
 
 def search_report(
@@ -141,6 +161,7 @@ def search_report(
         "threshold": asdict(threshold),
         "summary": summary,
         "sweeps": {name: [asdict(row) for row in rows] for name, rows in sweeps.items()},
+        "best": best_limits(sweeps),
         "records": {name: [asdict(record) for record in items] for name, items in records.items()},
     }
     return Report(data, "\n".join(lines) + "\n")

@@ -3,6 +3,8 @@ import pytest
 from footnote.eval.metrics import (
     Located,
     SearchRecord,
+    SweepRow,
+    best_row,
     first_relevant_rank,
     mrr_at,
     percentile,
@@ -145,6 +147,39 @@ def test_the_distance_sweep_ignores_reranking() -> None:
     rows = sweep_distance(records, [0.5, 0.7])
 
     assert [(row.correct, row.wrong) for row in rows] == [(1, 0), (0, 0)]
+
+
+def sweep(limit: float, correct: int, wrong: int) -> SweepRow:
+    return SweepRow(
+        limit=limit,
+        correct=correct,
+        unanswerable=5,
+        wrong=wrong,
+        answerable=41,
+        accuracy=(correct + 41 - wrong) / 46,
+    )
+
+
+def test_the_best_limit_has_the_highest_accuracy() -> None:
+    rows = [sweep(0.1, 0, 0), sweep(0.3, 3, 1), sweep(0.5, 4, 6)]
+
+    best = best_row(rows)
+
+    assert best is not None
+    assert best.limit == 0.3
+
+
+def test_between_equal_accuracies_the_best_limit_refuses_fewer_answerable_questions() -> None:
+    rows = [sweep(0.2, 1, 0), sweep(0.3, 2, 1), sweep(0.4, 3, 2)]
+
+    best = best_row(rows)
+
+    assert best is not None
+    assert best.limit == 0.2
+
+
+def test_no_rows_no_best_limit() -> None:
+    assert best_row([]) is None
 
 
 def test_percentiles_use_the_nearest_rank() -> None:

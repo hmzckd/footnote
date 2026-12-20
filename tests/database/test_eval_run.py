@@ -163,6 +163,8 @@ async def test_the_search_report_has_metrics_sweeps_and_files(
     assert summary["recall_at_5"] == 1.0
     assert summary["refusals"]["unanswerable"] == 1
     assert set(report.data["sweeps"]) == {"rerank_score", "vector_distance"}
+    assert set(report.data["best"]) == {"rerank_score", "vector_distance"}
+    assert "Best limit on this set: **" in report.markdown
     assert "| hybrid+rerank | 100% |" in report.markdown
     assert [path.name for path in paths] == [
         "2026-12-20-test-search.json",

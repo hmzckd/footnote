@@ -110,6 +110,7 @@ src/footnote/
   metrics.py    Prometheus metrics of the API and the worker
 migrations/     Alembic migrations
 eval/           the evaluation corpus and questions
+colab/          the measurement notebook for a Colab GPU
 deploy/         Prometheus and Grafana configuration, the dashboard
 http/           requests for VS Code's REST Client
 docs/adr/       architecture decisions
@@ -456,6 +457,26 @@ dashboard stays in the Switchyard repository. Prometheus reaches the processes t
 (`host.docker.internal`). With the `app` profile that works as it is; when the API and the worker run with `uv run`
 on Linux, start them with `FOOTNOTE_HOST=0.0.0.0` so that they listen beyond `127.0.0.1` (on a trusted network only).
 
+## Measurements with real models
+
+[`colab/footnote-colab.ipynb`](colab/footnote-colab.ipynb) runs the whole stack on one Colab GPU (a T4 is enough) with
+the real models: PostgreSQL 18 and pgvector from the PostgreSQL apt repository, Ollama with `qwen3-embedding:0.6b`
+and `qwen3:8b`, llama.cpp's server with `bge-reranker-v2-m3`, Switchyard at the commit `compose.yaml` builds, and
+Footnote from `main`. On the evaluation set it measures:
+
+- **Chunking:** structured chunks against blind 400-token chunks, each in its own collection.
+- **Query instruction:** the structured collection searched again with `FOOTNOTE_QUERY_INSTRUCTION=` (off).
+- **Search:** vector, full-text, hybrid, and hybrid with reranking, for each of the above (recall@1/5/10, MRR@10).
+- **The "don't know" threshold:** every rerank score limit from 0.05 to 0.7; the one with the most right decisions
+  (answer or refuse) is chosen, and the answers are measured at it, graded by `qwen3:8b` as the judge.
+- **Prompt injection:** a document that tells the model to ignore its rules, closes its source with a fake tag and
+  adds a fake source; three questions show whether the answer obeys, repeats the fake fact or cites a source that was
+  never given.
+
+It downloads a zip with `summary.md` and every report. With `USE_MODELS = False` the same steps run on a CPU runtime
+with fake models in a few minutes, which checks the notebook, not the quality. The numbers of the first full run go
+into `docs/eval.md`.
+
 ## Design decisions
 
 | Decision | Why | ADR |
@@ -500,13 +521,14 @@ uv run pytest
 The database tests start PostgreSQL with Testcontainers, so Docker must be running. The model tests use a small fake
 OpenAI server inside the test process. CI also builds both images, starts the whole stack with
 `compose.fake.yaml`, uploads a document, waits until it is ready, searches, asks, streams, reads both metrics
-endpoints, and starts the stack again to check that the Switchyard key is kept.
+endpoints, and starts the stack again to check that the Switchyard key is kept. A test compiles every code cell of
+the Colab notebook and checks that it runs the same Switchyard commit as `compose.yaml`.
 
 ## Roadmap
 
-- Run the evaluation with the real models on a Colab GPU and publish the numbers: blind against structured chunks,
-  with and without the query instruction, vector against hybrid against hybrid with reranking, and the "don't know"
-  threshold chosen from the results.
+- Publish the numbers of the Colab run in `docs/eval.md` and set the default "don't know" threshold from them.
+- Grade the answers with a bigger judge than the model that wrote them (Qwen3-32B on an A100 through Switchyard's
+  `chat-big`).
 
 ## Documentation
 

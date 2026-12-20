@@ -133,6 +133,12 @@ def sweep_distance(records: Sequence[SearchRecord], limits: Sequence[float]) -> 
     return [sweep_row(limit, count_refusals(records, decide(limit))) for limit in limits]
 
 
+def best_row(rows: Sequence[SweepRow]) -> SweepRow | None:
+    if not rows:
+        return None
+    return max(rows, key=lambda row: (row.accuracy, -row.wrong))
+
+
 def percentile(values: Sequence[float], share: float) -> float | None:
     if not values:
         return None
