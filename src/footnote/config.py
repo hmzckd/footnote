@@ -5,6 +5,7 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from footnote.ingest.chunking import ChunkingOptions, Method
+from footnote.retrieval.vector import HnswOptions, IterativeScan
 from footnote.worker.retries import RetryPolicy
 
 Seconds = Annotated[float, Field(gt=0)]
@@ -29,12 +30,16 @@ class Settings(DatabaseSettings):
     switchyard_url: str = "http://127.0.0.1:8700/v1"
     switchyard_key: SecretStr = SecretStr("")
     embedding_model: str = "embed"
+    query_instruction: str = "Given a question, retrieve passages that answer it"
     embedding_batch_size: int = Field(default=32, ge=1, le=256)
     model_timeout_seconds: float = Field(default=60.0, gt=0)
 
     worker_poll_seconds: float = Field(default=1.0, gt=0)
     worker_lease_seconds: int = Field(default=600, ge=1)
     retry_delays_seconds: list[Seconds] = Field(default_factory=lambda: [10.0, 60.0, 300.0])
+
+    hnsw_ef_search: int = Field(default=100, ge=1, le=1000)
+    hnsw_iterative_scan: IterativeScan = "relaxed_order"
 
     chunker: Method = "structured"
     chunk_target_tokens: int = 400
@@ -56,3 +61,6 @@ class Settings(DatabaseSettings):
 
     def retries(self) -> RetryPolicy:
         return RetryPolicy(tuple(timedelta(seconds=delay) for delay in self.retry_delays_seconds))
+
+    def hnsw(self) -> HnswOptions:
+        return HnswOptions(ef_search=self.hnsw_ef_search, iterative_scan=self.hnsw_iterative_scan)

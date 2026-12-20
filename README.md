@@ -31,7 +31,8 @@ and cost tracking come from one place. Everything runs locally; tests and CI use
    ```
 
 3. Copy `.env.example` to `.env`, set `FOOTNOTE_ADMIN_KEY` to a long random string and `FOOTNOTE_SWITCHYARD_KEY`
-   to a Switchyard key that may use the `embed` alias (Switchyard runs on port 8700).
+   to a Switchyard key that may use the `embed` alias (Switchyard runs on port 8700). The API uses it to embed
+   questions, the worker to embed documents.
 4. Install the dependencies, create the tables, and start the API and a worker in two terminals:
 
    ```bash
@@ -91,6 +92,28 @@ the new ones replace them. `GET /health` counts the documents embedded with a mo
 Each chunk is stored with its embedding (pgvector HNSW index, cosine distance) and a generated `tsvector` for
 full-text search (GIN index). The heading path is embedded together with the chunk's text.
 
+## Search
+
+`POST /search` embeds the question through Switchyard and returns the collection's closest chunks by cosine
+distance, with the file, heading path, pages, rank and distance of each, and how long each stage took. The
+question is embedded with the instruction Qwen3-Embedding expects for queries
+(`Instruct: Given a question, retrieve passages that answer it\nQuery:...`); documents are embedded without one.
+`FOOTNOTE_QUERY_INSTRUCTION=` turns it off for measurements.
+
+```bash
+curl http://127.0.0.1:8710/search -H "Authorization: Bearer <collection key>" \
+  -H "Content-Type: application/json" -d '{"question": "How are orders locked?", "top_k": 5}'
+```
+
+The search runs with `hnsw.ef_search = 100` and `hnsw.iterative_scan = relaxed_order`
+(`FOOTNOTE_HNSW_EF_SEARCH`, `FOOTNOTE_HNSW_ITERATIVE_SCAN`). The collection filter is applied after the HNSW index
+has found its candidates, so without iterative scans a collection that holds a fifth of the chunks gets only a
+handful of the 40 results it asked for; a test shows this (4 to 8 of 40 with `off`, 40 with `strict_order` or
+`relaxed_order`). `relaxed_order` may return the index's rows slightly out of order, so the query sorts them again
+outside a materialized CTE with `ORDER BY distance + 0`: PostgreSQL 17 and later trust the CTE's own `ORDER BY`
+and would otherwise skip that sort. On small tables PostgreSQL picks an exact scan instead of the index, which is
+also correct.
+
 ## Chunking
 
 Documents are split into chunks of about 400 tokens (at most 512, estimated as characters / 3) with 60 tokens of
@@ -110,6 +133,7 @@ numbers. The `fixed` method cuts every 400 tokens without looking and exists as 
 | `GET /documents` | collection | The collection's documents, newest first (`limit`, `offset`) |
 | `GET /documents/{id}` | collection | One document and its processing status |
 | `DELETE /documents/{id}` | collection | Delete a document |
+| `POST /search` | collection | The chunks closest to a question (`question`, `top_k` 1-40, default 10); `502` when Switchyard fails, `503` without a Switchyard key |
 | `GET /health` | none | Status, version, and documents embedded with another model; `503` when PostgreSQL is down |
 
 Errors are RFC 9457 problem details (`application/problem+json`) with a machine-readable `code`. A document

@@ -26,6 +26,9 @@
 | **Embedding** | A list of numbers that stands for the meaning of a text. Texts with similar meaning have embeddings that are close to each other. |
 | **HNSW** | The approximate nearest-neighbour index pgvector uses for embeddings: fast, but it may miss a close vector. |
 | **Vector search** | Finding the chunks whose embeddings are closest to the question's embedding. It matches meaning, even with different words. |
+| **Cosine distance** | `1 - cosine similarity` of two vectors (pgvector's `<=>`): 0 means the same direction, larger means less alike. |
+| **Query instruction** | A short task description Qwen3-Embedding puts before a question (`Instruct: ...\nQuery:...`) and not before documents, so questions and passages meet in the same space. |
+| **Iterative scan** | A pgvector setting that keeps reading the HNSW index until enough rows pass the filter, instead of filtering only the first `ef_search` candidates. |
 | **Full-text search** | Finding the chunks that contain the question's words. It matches exact terms such as names and error codes. |
 | **Hybrid search** | Running vector and full-text search together and merging the two result lists. |
 | **Reranking** | Scoring each candidate chunk against the question with a model that reads both together, then keeping the best few. |

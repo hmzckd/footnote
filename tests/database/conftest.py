@@ -59,8 +59,10 @@ def database_settings(database_url: str) -> Settings:
 
 
 @asynccontextmanager
-async def client_for(settings: Settings) -> AsyncIterator[AsyncClient]:
-    app: FastAPI = create_app(settings)
+async def client_for(
+    settings: Settings, embedder: Embedder | None = None
+) -> AsyncIterator[AsyncClient]:
+    app: FastAPI = create_app(settings, embedder)
     async with (
         app.router.lifespan_context(app),
         AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client,
@@ -69,8 +71,10 @@ async def client_for(settings: Settings) -> AsyncIterator[AsyncClient]:
 
 
 @pytest.fixture
-async def api(database_settings: Settings, engine: AsyncEngine) -> AsyncIterator[AsyncClient]:
-    async with client_for(database_settings) as client:
+async def api(
+    database_settings: Settings, engine: AsyncEngine, embedder: SwitchyardClient
+) -> AsyncIterator[AsyncClient]:
+    async with client_for(database_settings, embedder) as client:
         yield client
 
 
