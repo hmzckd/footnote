@@ -4,6 +4,7 @@ from typing import Annotated, Literal, Self
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from footnote.answer.answerer import AnswerOptions
 from footnote.ingest.chunking import ChunkingOptions, Method
 from footnote.retrieval.hybrid import Candidates
 from footnote.retrieval.search import SearchMode, SearchOptions, Threshold
@@ -54,6 +55,11 @@ class Settings(DatabaseSettings):
     min_rerank_score: float = Field(default=0.2, ge=0, le=1)
     max_vector_distance: float = Field(default=0.55, ge=0, le=2)
 
+    chat_model: str = "chat-smart"
+    answer_sources: int = Field(default=5, ge=1, le=20)
+    answer_max_tokens: int = Field(default=700, ge=1, le=8000)
+    answer_temperature: float = Field(default=0.0, ge=0, le=2)
+
     chunker: Method = "structured"
     chunk_target_tokens: int = 400
     chunk_max_tokens: int = 512
@@ -93,4 +99,11 @@ class Settings(DatabaseSettings):
             candidates=candidates,
             rerank_candidates=self.rerank_candidates,
             threshold=threshold,
+        )
+
+    def answering(self) -> AnswerOptions:
+        return AnswerOptions(
+            sources=self.answer_sources,
+            max_tokens=self.answer_max_tokens,
+            temperature=self.answer_temperature,
         )

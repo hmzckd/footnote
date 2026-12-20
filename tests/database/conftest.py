@@ -18,6 +18,8 @@ from footnote.app import create_app
 from footnote.config import Settings
 from footnote.db.session import create_engine, session_factory
 from footnote.ingest.chunking import ChunkingOptions
+from footnote.models.chat import ChatModel, SwitchyardChat
+from footnote.models.clients import ModelClients
 from footnote.models.rerank import Reranker, SwitchyardReranker
 from footnote.models.switchyard import Embedder, SwitchyardClient
 from footnote.worker.queue import DocumentQueue
@@ -61,9 +63,12 @@ def database_settings(database_url: str) -> Settings:
 
 @asynccontextmanager
 async def client_for(
-    settings: Settings, embedder: Embedder | None = None, reranker: Reranker | None = None
+    settings: Settings,
+    embedder: Embedder | None = None,
+    reranker: Reranker | None = None,
+    chat: ChatModel | None = None,
 ) -> AsyncIterator[AsyncClient]:
-    app: FastAPI = create_app(settings, embedder, reranker)
+    app: FastAPI = create_app(settings, ModelClients(embedder, reranker, chat))
     async with (
         app.router.lifespan_context(app),
         AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client,
@@ -77,8 +82,9 @@ async def api(
     engine: AsyncEngine,
     embedder: SwitchyardClient,
     reranker: SwitchyardReranker,
+    chat: SwitchyardChat,
 ) -> AsyncIterator[AsyncClient]:
-    async with client_for(database_settings, embedder, reranker) as client:
+    async with client_for(database_settings, embedder, reranker, chat) as client:
         yield client
 
 
@@ -129,6 +135,19 @@ async def reranker(fake: FakeOpenAI) -> AsyncIterator[SwitchyardReranker]:
     )
     yield reranker
     await reranker.close()
+
+
+@pytest.fixture
+async def chat(fake: FakeOpenAI) -> AsyncIterator[SwitchyardChat]:
+    chat = SwitchyardChat(
+        "http://switchyard/v1",
+        "sk-sy-test",
+        "chat-smart",
+        5,
+        httpx2.AsyncClient(transport=httpx2.ASGITransport(app=fake.app())),
+    )
+    yield chat
+    await chat.close()
 
 
 RETRIES = RetryPolicy((timedelta(seconds=10), timedelta(seconds=60), timedelta(minutes=5)))

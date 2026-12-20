@@ -18,6 +18,13 @@ def can_retry(status: int) -> bool:
     return status in RETRYABLE_STATUSES or status >= 500
 
 
+def model_error(what: str, error: openai.APIError) -> ModelError:
+    message = f"{what} request failed: {error}"
+    if isinstance(error, openai.APIStatusError):
+        return ModelError(message, retryable=can_retry(error.status_code))
+    return ModelError(message, retryable=isinstance(error, openai.APIConnectionError))
+
+
 class Embedder(Protocol):
     model: str
 
@@ -47,14 +54,8 @@ class SwitchyardClient:
             response = await self.client.embeddings.create(
                 model=self.model, input=texts, encoding_format="float"
             )
-        except openai.APIStatusError as error:
-            message = f"embedding request failed: {error}"
-            raise ModelError(message, retryable=can_retry(error.status_code)) from error
-        except openai.APIConnectionError as error:
-            message = f"embedding request failed: {error}"
-            raise ModelError(message, retryable=True) from error
         except openai.APIError as error:
-            raise ModelError(f"embedding request failed: {error}", retryable=False) from error
+            raise model_error("embedding", error) from error
         vectors = [item.embedding for item in sorted(response.data, key=lambda item: item.index)]
         if len(vectors) != len(texts):
             message = f"asked for {len(texts)} embeddings, got {len(vectors)}"

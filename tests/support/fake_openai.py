@@ -12,6 +12,8 @@ from fastapi.responses import JSONResponse
 
 DIMENSIONS = 1024
 WORD = re.compile(r"\w+")
+SOURCE_ID = re.compile(r'<source id="(\d+)"')
+NOT_FOUND = "I could not find this in the documents."
 
 
 @lru_cache(maxsize=50_000)
@@ -37,6 +39,13 @@ def relevance(query: str, document: str) -> float:
     return len(asked & set(WORD.findall(document.lower()))) / len(asked)
 
 
+def cited_answer(messages: list[dict[str, str]]) -> str:
+    numbers = SOURCE_ID.findall(messages[-1]["content"])
+    if not numbers:
+        return NOT_FOUND
+    return " ".join(f"Source {number} is relevant [{number}]." for number in numbers[:2])
+
+
 @dataclass
 class FakeOpenAI:
     dimensions: int = DIMENSIONS
@@ -48,6 +57,10 @@ class FakeOpenAI:
     rerank_requests: list[dict[str, Any]] = field(default_factory=list)
     rerank_delay_seconds: float = 0.0
     rerank_results: list[dict[str, Any]] | None = None
+    chat_failures: list[int] = field(default_factory=list)
+    chat_requests: list[dict[str, Any]] = field(default_factory=list)
+    chat_delay_seconds: float = 0.0
+    chat_reply: str | None = None
 
     def app(self) -> FastAPI:
         app = FastAPI()
@@ -112,7 +125,47 @@ class FakeOpenAI:
                 }
             )
 
+        @app.post("/v1/chat/completions")
+        async def chat(request: Request) -> JSONResponse:
+            body = await request.json()
+            body["authorization"] = request.headers.get("authorization")
+            self.chat_requests.append(body)
+            if self.chat_delay_seconds:
+                await asyncio.sleep(self.chat_delay_seconds)
+            if self.chat_failures:
+                status = self.chat_failures.pop(0)
+                return JSONResponse({"error": {"message": "fake failure"}}, status_code=status)
+            text = self.chat_reply
+            if text is None:
+                text = cited_answer(body["messages"])
+            prompt_tokens = sum(len(message["content"]) // 3 for message in body["messages"])
+            completion_tokens = len(text.split())
+            return JSONResponse(
+                {
+                    "id": "chatcmpl-fake",
+                    "object": "chat.completion",
+                    "created": 0,
+                    "model": body["model"],
+                    "choices": [
+                        {
+                            "index": 0,
+                            "message": {"role": "assistant", "content": text},
+                            "finish_reason": "stop",
+                        }
+                    ],
+                    "usage": {
+                        "prompt_tokens": prompt_tokens,
+                        "completion_tokens": completion_tokens,
+                        "total_tokens": prompt_tokens + completion_tokens,
+                    },
+                }
+            )
+
         return app
+
+    def user_prompt(self) -> str:
+        content: str = self.chat_requests[-1]["messages"][-1]["content"]
+        return content
 
     def embedded_texts(self) -> list[str]:
         return [text for request in self.requests for text in request["input"]]

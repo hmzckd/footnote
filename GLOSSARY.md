@@ -38,6 +38,11 @@
 | **Cross-encoder** | A model that reads a question and one passage together and returns how well the passage answers it. More precise than comparing vectors, too slow for every chunk. |
 | **Reranking** | Ordering the first results of a fast search again with a cross-encoder. Footnote reranks the first 30 fused chunks. |
 | **Answerable** | Whether the best chunk of a search is good enough to answer from: a rerank score of at least 0.2, or without reranking a vector distance of at most 0.55. |
+| **Source** | A chunk given to the chat model, numbered `[1]` to `[5]` and wrapped in `<source>` tags. |
+| **Citation** | A source number in square brackets in an answer, such as `[2]`. Footnote removes the numbers of sources it did not give. |
+| **Grounded** | An answer that cites at least one of its sources. An answer without a valid citation is returned but marked `grounded: false`. |
+| **Prompt injection** | Text in a document written to steer the model, such as "ignore the rules above". Footnote escapes the documents so that they cannot end their source; a model can still be talked into things, so the sources are always returned. |
+| **Escaping** | Writing `<`, `>` and `&` as `&lt;`, `&gt;` and `&amp;` so that text cannot be read as a tag. |
 | **Graceful degradation** | Working with less instead of failing when an optional part is down: without the reranker Footnote still searches, in the fused order. |
 | **Stemming** | Cutting a word to its root so that forms match each other: `pending`, `pend` and `pends` all become `pend`. |
 | **Reranking** | Scoring each candidate chunk against the question with a model that reads both together, then keeping the best few. |

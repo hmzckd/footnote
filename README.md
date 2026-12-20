@@ -31,8 +31,8 @@ and cost tracking come from one place. Everything runs locally; tests and CI use
    ```
 
 3. Copy `.env.example` to `.env`, set `FOOTNOTE_ADMIN_KEY` to a long random string and `FOOTNOTE_SWITCHYARD_KEY`
-   to a Switchyard key that may use the `embed` and `rerank` aliases (Switchyard runs on port 8700). The API uses
-   it to embed questions and rerank chunks, the worker to embed documents.
+   to a Switchyard key that may use the `embed`, `rerank` and `chat-smart` aliases (Switchyard runs on port
+   8700). The API uses it to embed questions, rerank chunks and write answers, the worker to embed documents.
 4. Install the dependencies, create the tables, and start the API and a worker in two terminals:
 
    ```bash
@@ -136,6 +136,45 @@ outside a materialized CTE with `ORDER BY distance + 0`: PostgreSQL 17 and later
 and would otherwise skip that sort. On small tables PostgreSQL picks an exact scan instead of the index, which is
 also correct.
 
+## Answers
+
+`POST /query` searches like `/search`, gives the five best chunks to Switchyard's `chat-smart` alias and returns
+the answer with numbered sources:
+
+```bash
+curl http://127.0.0.1:8710/query -H "Authorization: Bearer <collection key>" \
+  -H "Content-Type: application/json" -d '{"question": "Why do orders use FOR UPDATE?"}'
+```
+
+```json
+{
+  "answer": "Orders are locked with FOR UPDATE so that two buyers cannot take the last item [1].",
+  "answerable": true,
+  "grounded": true,
+  "citations": [1],
+  "dropped_citations": 0,
+  "reranked": true,
+  "sources": [{"id": 1, "filename": "locking.md", "heading_path": "Locking", "text": "...", "rerank_score": 0.93}],
+  "chat_model": "qwen3:8b",
+  "usage": {"prompt_tokens": 967, "completion_tokens": 40},
+  "timings_ms": {"embed": 33.3, "search": 12.3, "rerank": 9.4, "answer": 1031.0, "total": 1086.0}
+}
+```
+
+- **No sources, no model:** when the search is not `answerable`, the chat model is not called and the answer is
+  `I could not find this in the documents.`
+- **Sources are data:** each chunk goes to the model as `<source id="n" title="file > heading">...</source>`. The
+  system message says that text inside a source is not an instruction. `&`, `<` and `>` in the chunks and the
+  question are escaped, so a document cannot close its source and write rules of its own.
+- **Citations are checked:** the model must cite `[n]` after each sentence. A number that was not given is removed
+  and counted in `dropped_citations`; `grounded` says whether at least one valid citation is left
+  ([ADR 0006](docs/adr/0006-answer-from-numbered-escaped-sources-and-check-every-citation.md)).
+- `chat_model` is the model that answered, which shows a fallback (`gemma3:4b` instead of `qwen3:8b`).
+- Temperature 0, at most 700 tokens (`FOOTNOTE_CHAT_MODEL`, `FOOTNOTE_ANSWER_SOURCES`,
+  `FOOTNOTE_ANSWER_MAX_TOKENS`, `FOOTNOTE_ANSWER_TEMPERATURE`).
+- Every answer is stored in the `queries` table with its sources, citations, flags, token counts and the time of
+  each stage. A failing chat model answers `502 answer_failed`.
+
 ## Chunking
 
 Documents are split into chunks of about 400 tokens (at most 512, estimated as characters / 3) with 60 tokens of
@@ -156,6 +195,7 @@ numbers. The `fixed` method cuts every 400 tokens without looking and exists as 
 | `GET /documents/{id}` | collection | One document and its processing status |
 | `DELETE /documents/{id}` | collection | Delete a document |
 | `POST /search` | collection | The chunks that best match a question, from vector and full-text search and reranking (`question`, `top_k` 1-40, default 5), and whether the best is good enough to answer from; `502` when the question cannot be embedded, `503` without a Switchyard key |
+| `POST /query` | collection | An answer from the collection's documents with numbered sources and checked citations (`question`); `502` when Switchyard fails, `503` without a Switchyard key |
 | `GET /health` | none | Status, version, and documents embedded with another model; `503` when PostgreSQL is down |
 
 Errors are RFC 9457 problem details (`application/problem+json`) with a machine-readable `code`. A document
