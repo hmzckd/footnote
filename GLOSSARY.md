@@ -34,6 +34,11 @@
 | **Reciprocal Rank Fusion (RRF)** | Merging ranked lists by rank alone: each list adds `1 / (k + rank)` to a chunk's score (Footnote uses `k = 60`). Scores on different scales never have to be compared. |
 | **Inverse document frequency (IDF)** | How rare a term is in the collection: `ln(1 + (N - n + 0.5) / (n + 0.5))` for a term in `n` of `N` chunks. Footnote's full-text score adds up the IDF of the question's terms a chunk contains. |
 | **Stop word** | A word too common to search for (`the`, `not`, `do`). PostgreSQL's `english` configuration drops them from documents and questions. |
+| **Bi-encoder** | A model that turns each text into a vector on its own, so that texts are compared by their vectors. Fast, because document vectors are computed once; the embedding model is one. |
+| **Cross-encoder** | A model that reads a question and one passage together and returns how well the passage answers it. More precise than comparing vectors, too slow for every chunk. |
+| **Reranking** | Ordering the first results of a fast search again with a cross-encoder. Footnote reranks the first 30 fused chunks. |
+| **Answerable** | Whether the best chunk of a search is good enough to answer from: a rerank score of at least 0.2, or without reranking a vector distance of at most 0.55. |
+| **Graceful degradation** | Working with less instead of failing when an optional part is down: without the reranker Footnote still searches, in the fused order. |
 | **Stemming** | Cutting a word to its root so that forms match each other: `pending`, `pend` and `pends` all become `pend`. |
 | **Reranking** | Scoring each candidate chunk against the question with a model that reads both together, then keeping the best few. |
 | **Citation** | A `[n]` marker in an answer that points to the chunk the sentence came from. |

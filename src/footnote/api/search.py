@@ -18,7 +18,7 @@ class SearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question: Question
-    top_k: int = Field(default=10, ge=1, le=40)
+    top_k: int = Field(default=5, ge=1, le=40)
 
 
 class SearchHit(BaseModel):
@@ -34,17 +34,22 @@ class SearchHit(BaseModel):
     text_rank: int | None
     text_score: float | None
     rrf_score: float
+    rerank_score: float | None
 
 
 class Timings(BaseModel):
     embed: float
     search: float
+    rerank: float
 
 
 class SearchResponse(BaseModel):
     question: str
     mode: SearchMode
     embedding_model: str
+    rerank_model: str | None
+    reranked: bool
+    answerable: bool
     results: list[SearchHit]
     timings_ms: Timings
 
@@ -65,6 +70,9 @@ async def search(
         question=body.question,
         mode=searcher.mode,
         embedding_model=searcher.embedding_model,
+        rerank_model=searcher.rerank_model,
+        reranked=result.reranked,
+        answerable=result.answerable,
         results=[SearchHit(**vars(hit)) for hit in result.hits],
-        timings_ms=Timings(embed=result.embed_ms, search=result.search_ms),
+        timings_ms=Timings(embed=result.embed_ms, search=result.search_ms, rerank=result.rerank_ms),
     )

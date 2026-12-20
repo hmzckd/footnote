@@ -4,6 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from footnote.config import Settings
+from footnote.retrieval.hybrid import Candidates
 
 
 def test_defaults_match_the_documented_local_setup() -> None:
@@ -37,6 +38,9 @@ def test_environment_variables_override_defaults(monkeypatch: pytest.MonkeyPatch
         ("FOOTNOTE_CHUNK_OVERLAP_TOKENS", "400"),
         ("FOOTNOTE_CHUNK_TARGET_TOKENS", "600"),
         ("FOOTNOTE_RETRY_DELAYS_SECONDS", "[10, 0]"),
+        ("FOOTNOTE_RERANK_CANDIDATES", "0"),
+        ("FOOTNOTE_MIN_RERANK_SCORE", "1.5"),
+        ("FOOTNOTE_MAX_VECTOR_DISTANCE", "-0.1"),
     ],
 )
 def test_invalid_values_stop_the_app_from_starting(
@@ -80,3 +84,12 @@ def test_the_default_retries_wait_ten_seconds_a_minute_and_five_minutes() -> Non
     retries = Settings(_env_file=None).retries()
 
     assert retries.delays == (timedelta(seconds=10), timedelta(minutes=1), timedelta(minutes=5))
+
+
+def test_search_defaults_follow_the_spec() -> None:
+    options = Settings(_env_file=None).search()
+
+    assert options.candidates == Candidates(vector=40, text=40, rrf_k=60)
+    assert options.rerank_candidates == 30
+    assert options.threshold.min_rerank_score == 0.2
+    assert options.threshold.max_vector_distance == 0.55

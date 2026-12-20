@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from footnote.ingest.chunking import ChunkingOptions, Method
 from footnote.retrieval.hybrid import Candidates
-from footnote.retrieval.search import SearchMode, SearchOptions
+from footnote.retrieval.search import SearchMode, SearchOptions, Threshold
 from footnote.retrieval.vector import HnswOptions, IterativeScan
 from footnote.worker.retries import RetryPolicy
 
@@ -48,6 +48,12 @@ class Settings(DatabaseSettings):
     search_text_candidates: int = Field(default=40, ge=1, le=200)
     rrf_k: int = Field(default=60, ge=1)
 
+    rerank_model: str = "rerank"
+    rerank_candidates: int = Field(default=30, ge=1, le=100)
+    rerank_timeout_seconds: float = Field(default=10.0, gt=0)
+    min_rerank_score: float = Field(default=0.2, ge=0, le=1)
+    max_vector_distance: float = Field(default=0.55, ge=0, le=2)
+
     chunker: Method = "structured"
     chunk_target_tokens: int = 400
     chunk_max_tokens: int = 512
@@ -78,4 +84,13 @@ class Settings(DatabaseSettings):
             text=self.search_text_candidates,
             rrf_k=self.rrf_k,
         )
-        return SearchOptions(mode=self.search_mode, candidates=candidates)
+        threshold = Threshold(
+            min_rerank_score=self.min_rerank_score,
+            max_vector_distance=self.max_vector_distance,
+        )
+        return SearchOptions(
+            mode=self.search_mode,
+            candidates=candidates,
+            rerank_candidates=self.rerank_candidates,
+            threshold=threshold,
+        )

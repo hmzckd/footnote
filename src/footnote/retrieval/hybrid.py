@@ -94,6 +94,7 @@ class Hit:
     text_rank: int | None
     text_score: float | None
     rrf_score: float
+    rerank_score: float | None = None
 
 
 class HybridSearch:

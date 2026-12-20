@@ -31,8 +31,8 @@ and cost tracking come from one place. Everything runs locally; tests and CI use
    ```
 
 3. Copy `.env.example` to `.env`, set `FOOTNOTE_ADMIN_KEY` to a long random string and `FOOTNOTE_SWITCHYARD_KEY`
-   to a Switchyard key that may use the `embed` alias (Switchyard runs on port 8700). The API uses it to embed
-   questions, the worker to embed documents.
+   to a Switchyard key that may use the `embed` and `rerank` aliases (Switchyard runs on port 8700). The API uses
+   it to embed questions and rerank chunks, the worker to embed documents.
 4. Install the dependencies, create the tables, and start the API and a worker in two terminals:
 
    ```bash
@@ -94,7 +94,7 @@ full-text search (GIN index). The heading path is embedded together with the chu
 
 ## Search
 
-`POST /search` runs two searches over the collection's chunks and merges them:
+`POST /search` runs two searches over the collection's chunks, merges them and reranks the best of them:
 
 - **Vector search:** the question is embedded through Switchyard and the 40 chunks closest by cosine distance are
   taken. The question is embedded with the instruction Qwen3-Embedding expects for queries
@@ -106,16 +106,26 @@ full-text search (GIN index). The heading path is embedded together with the chu
   not need every word of the question and a rare error code counts more than a common word.
 - **Reciprocal Rank Fusion:** each chunk scores `1 / (60 + vector rank) + 1 / (60 + text rank)`. A chunk found by
   both searches comes before a chunk found by one ([ADR 0004](docs/adr/0004-fuse-vector-and-full-text-search-with-rrf-in-one-query.md)).
+- **Reranking:** the first 30 fused chunks go to Switchyard's `rerank` alias, a cross-encoder that reads the
+  question and each chunk together and scores it from 0 to 1. The results are sorted by that score and cut to
+  `top_k` (default 5) ([ADR 0005](docs/adr/0005-rerank-the-fused-results-and-fall-back-without-the-reranker.md)).
 
-Everything runs in one SQL statement. Each result carries both ranks, the cosine distance, the full-text score and
-the fused score, and the response says how long embedding and searching took.
+The search itself is one SQL statement. Each result carries both ranks, the cosine distance, the full-text score,
+the fused score and the rerank score, and the response says how long embedding, searching and reranking took.
 
 ```bash
 curl http://127.0.0.1:8710/search -H "Authorization: Bearer <collection key>" \
   -H "Content-Type: application/json" -d '{"question": "Why do I get ORDER_NOT_PENDING?", "top_k": 5}'
 ```
 
+`answerable` in the response says whether the best chunk is good enough to answer from: a rerank score of at least
+0.2 (`FOOTNOTE_MIN_RERANK_SCORE`). If the reranker fails (Switchyard error, no answer within 10 seconds, scores
+outside 0 to 1), the search does not: it logs a warning, keeps the fused order and answers `reranked: false`, and
+`answerable` falls back to the closest vector distance, at most 0.55 (`FOOTNOTE_MAX_VECTOR_DISTANCE`).
+`FOOTNOTE_RERANK_MODEL=` turns reranking off.
+
 `FOOTNOTE_SEARCH_MODE` is `hybrid` by default; `vector` and `text` run one search alone, for measurements.
+`FOOTNOTE_RERANK_CANDIDATES` sets how many fused chunks are reranked.
 
 The vector search runs with `hnsw.ef_search = 100` and `hnsw.iterative_scan = relaxed_order`
 (`FOOTNOTE_HNSW_EF_SEARCH`, `FOOTNOTE_HNSW_ITERATIVE_SCAN`). The collection filter is applied after the HNSW index
@@ -145,7 +155,7 @@ numbers. The `fixed` method cuts every 400 tokens without looking and exists as 
 | `GET /documents` | collection | The collection's documents, newest first (`limit`, `offset`) |
 | `GET /documents/{id}` | collection | One document and its processing status |
 | `DELETE /documents/{id}` | collection | Delete a document |
-| `POST /search` | collection | The chunks that best match a question, from vector and full-text search (`question`, `top_k` 1-40, default 10); `502` when Switchyard fails, `503` without a Switchyard key |
+| `POST /search` | collection | The chunks that best match a question, from vector and full-text search and reranking (`question`, `top_k` 1-40, default 5), and whether the best is good enough to answer from; `502` when the question cannot be embedded, `503` without a Switchyard key |
 | `GET /health` | none | Status, version, and documents embedded with another model; `503` when PostgreSQL is down |
 
 Errors are RFC 9457 problem details (`application/problem+json`) with a machine-readable `code`. A document

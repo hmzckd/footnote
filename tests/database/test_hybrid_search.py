@@ -1,5 +1,8 @@
+from collections.abc import AsyncIterator
+
 import pytest
 from httpx2 import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from footnote.config import Settings
 from footnote.models.switchyard import SwitchyardClient
@@ -25,6 +28,14 @@ KEYS = (
     b"Given one key per team, I can retrieve only my own passages.\n"
 )
 CODE_QUESTION = "Why do I get ORDER_NOT_PENDING?"
+
+
+@pytest.fixture
+async def api(
+    database_settings: Settings, engine: AsyncEngine, embedder: SwitchyardClient
+) -> AsyncIterator[AsyncClient]:
+    async with client_for(database_settings, embedder) as client:
+        yield client
 
 
 async def ready_collection(

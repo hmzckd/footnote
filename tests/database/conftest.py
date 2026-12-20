@@ -18,6 +18,7 @@ from footnote.app import create_app
 from footnote.config import Settings
 from footnote.db.session import create_engine, session_factory
 from footnote.ingest.chunking import ChunkingOptions
+from footnote.models.rerank import Reranker, SwitchyardReranker
 from footnote.models.switchyard import Embedder, SwitchyardClient
 from footnote.worker.queue import DocumentQueue
 from footnote.worker.retries import RetryPolicy
@@ -60,9 +61,9 @@ def database_settings(database_url: str) -> Settings:
 
 @asynccontextmanager
 async def client_for(
-    settings: Settings, embedder: Embedder | None = None
+    settings: Settings, embedder: Embedder | None = None, reranker: Reranker | None = None
 ) -> AsyncIterator[AsyncClient]:
-    app: FastAPI = create_app(settings, embedder)
+    app: FastAPI = create_app(settings, embedder, reranker)
     async with (
         app.router.lifespan_context(app),
         AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client,
@@ -72,9 +73,12 @@ async def client_for(
 
 @pytest.fixture
 async def api(
-    database_settings: Settings, engine: AsyncEngine, embedder: SwitchyardClient
+    database_settings: Settings,
+    engine: AsyncEngine,
+    embedder: SwitchyardClient,
+    reranker: SwitchyardReranker,
 ) -> AsyncIterator[AsyncClient]:
-    async with client_for(database_settings, embedder) as client:
+    async with client_for(database_settings, embedder, reranker) as client:
         yield client
 
 
@@ -112,6 +116,19 @@ async def embedder(fake: FakeOpenAI) -> AsyncIterator[SwitchyardClient]:
     )
     yield client
     await client.close()
+
+
+@pytest.fixture
+async def reranker(fake: FakeOpenAI) -> AsyncIterator[SwitchyardReranker]:
+    reranker = SwitchyardReranker(
+        "http://switchyard/v1",
+        "sk-sy-test",
+        "rerank",
+        5,
+        httpx2.AsyncClient(transport=httpx2.ASGITransport(app=fake.app())),
+    )
+    yield reranker
+    await reranker.close()
 
 
 RETRIES = RetryPolicy((timedelta(seconds=10), timedelta(seconds=60), timedelta(minutes=5)))

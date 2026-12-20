@@ -30,6 +30,13 @@ def embedding(text: str, dimensions: int = DIMENSIONS) -> list[float]:
     return [value / length for value in vector]
 
 
+def relevance(query: str, document: str) -> float:
+    asked = set(WORD.findall(query.lower()))
+    if not asked:
+        return 0.0
+    return len(asked & set(WORD.findall(document.lower()))) / len(asked)
+
+
 @dataclass
 class FakeOpenAI:
     dimensions: int = DIMENSIONS
@@ -37,6 +44,10 @@ class FakeOpenAI:
     failures: list[int] = field(default_factory=list)
     requests: list[dict[str, Any]] = field(default_factory=list)
     on_embed: Any = None
+    rerank_failures: list[int] = field(default_factory=list)
+    rerank_requests: list[dict[str, Any]] = field(default_factory=list)
+    rerank_delay_seconds: float = 0.0
+    rerank_results: list[dict[str, Any]] | None = None
 
     def app(self) -> FastAPI:
         app = FastAPI()
@@ -68,6 +79,35 @@ class FakeOpenAI:
                     "object": "list",
                     "data": data,
                     "model": body["model"],
+                    "usage": {"prompt_tokens": tokens, "total_tokens": tokens},
+                }
+            )
+
+        @app.post("/v1/rerank")
+        async def rerank(request: Request) -> JSONResponse:
+            body = await request.json()
+            body["authorization"] = request.headers.get("authorization")
+            self.rerank_requests.append(body)
+            if self.rerank_delay_seconds:
+                await asyncio.sleep(self.rerank_delay_seconds)
+            if self.rerank_failures:
+                status = self.rerank_failures.pop(0)
+                return JSONResponse({"error": {"message": "fake failure"}}, status_code=status)
+            results = self.rerank_results
+            if results is None:
+                results = sorted(
+                    (
+                        {"index": index, "relevance_score": relevance(body["query"], document)}
+                        for index, document in enumerate(body["documents"])
+                    ),
+                    key=lambda result: (-result["relevance_score"], result["index"]),
+                )
+            tokens = sum(len(body["query"] + document) // 3 for document in body["documents"])
+            return JSONResponse(
+                {
+                    "object": "list",
+                    "model": body["model"],
+                    "results": results,
                     "usage": {"prompt_tokens": tokens, "total_tokens": tokens},
                 }
             )
