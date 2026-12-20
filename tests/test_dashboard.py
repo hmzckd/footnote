@@ -10,7 +10,7 @@ NAME = re.compile(r"\bfootnote_[a-z_]+")
 
 
 def published() -> set[str]:
-    names = set()
+    names: set[str] = set()
     for metrics in (ApiMetrics(), WorkerMetrics()):
         for family in metrics.registry.collect():
             names.update(sample.name for sample in family.samples)
