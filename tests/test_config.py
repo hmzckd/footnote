@@ -96,6 +96,10 @@ def test_search_defaults_follow_the_spec() -> None:
     assert options.threshold.max_vector_distance == 0.55
 
 
+def test_the_question_is_embedded_without_an_instruction_by_default() -> None:
+    assert Settings(_env_file=None).query_instruction == ""
+
+
 def test_the_worker_serves_metrics_on_8711_unless_turned_off() -> None:
     assert Settings(_env_file=None).worker_metrics_port == 8711
     assert Settings(_env_file=None, worker_metrics_port=0).worker_metrics_port == 0

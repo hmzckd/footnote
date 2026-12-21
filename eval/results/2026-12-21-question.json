@@ -1,0 +1,83 @@
+{
+  "question": "Why does a LedgerPay transfer lock only the sender's account, and why not with FOR UPDATE?",
+  "id": "01a29889-5fb6-76ff-a456-27d9f50b1837",
+  "answer": "A LedgerPay transfer locks only the sender's account to prevent overspending, as the sender's balance is the only factor that needs to be checked during a transfer. This approach ensures that multiple transfers from the same account do not pass the balance check simultaneously, avoiding negative balances [1]. \n\nThe reason `FOR NO KEY UPDATE` is used instead of `FOR UPDATE` is to avoid deadlocks that can occur with opposite transfers (e.g., A to B and B to A). Using `FOR UPDATE` would block the `FOR KEY SHARE` lock required for inserting a transfer and its ledger entries, leading to potential deadlocks in PostgreSQL [3].",
+  "answerable": true,
+  "grounded": true,
+  "citations": [
+    1,
+    3
+  ],
+  "dropped_citations": 0,
+  "reranked": true,
+  "chat_model": "qwen3:8b",
+  "usage": {
+    "prompt_tokens": 1241,
+    "completion_tokens": 132
+  },
+  "timings_ms": {
+    "embed": 35.9,
+    "search": 14.5,
+    "rerank": 597.2,
+    "first_token": 1733.7,
+    "answer": 6185.1,
+    "total": 6834.2
+  },
+  "sources": [
+    {
+      "id": 1,
+      "chunk_id": 108,
+      "document_id": "01a2986d-7456-7764-9c29-a26fda11462f",
+      "filename": "ledgerpay-0003-lock-only-the-sender-account-during-a-transfer.md",
+      "heading_path": "Lock only the sender account during a transfer",
+      "page_from": null,
+      "page_to": null,
+      "text": "# Lock only the sender account during a transfer\n\nTwo transfers from the same account must never both pass the balance check, or the account could go below zero. Each transfer runs in one database transaction that first locks the sender's row in `accounts` with `SELECT ... FOR NO KEY UPDATE` and only then sums the balance, so a second transfer from the same account waits until the first one commits or rolls back and then sees the new balance. Read committed is enough for this, because the balance query starts after the lock is granted and so sees every transfer committed before it. Only the sender is locked: money coming in can never push an account below zero, so receivers and deposits never wait. We use `FOR NO KEY UPDATE` instead of `FOR UPDATE` because inserting a transfer and its ledger entries checks their foreign keys with a `FOR KEY SHARE` lock on each account row, and `FOR UPDATE` blocks that lock: with `FOR UPDATE`, two opposite transfers (A to B and B to A) each held one account and waited for the other, and PostgreSQL ended one of them with a deadlock error.",
+      "rerank_score": 0.99940770030953
+    },
+    {
+      "id": 2,
+      "chunk_id": 132,
+      "document_id": "01a2986d-7479-72e6-8ae7-6261c27a73cf",
+      "filename": "ledgerpay-README.md",
+      "heading_path": "LedgerPay > Design decisions",
+      "page_from": null,
+      "page_to": null,
+      "text": "## Design decisions\n\nEach decision has a short record in [`docs/adr/`](docs/adr/) with its reasons and consequences.\n\n| ADR | Decision |\n| --- | --- |\n| [0001](docs/adr/0001-derive-balances-from-ledger-entries.md) | Balances are derived from ledger entries, which are never updated or deleted |\n| [0002](docs/adr/0002-an-external-funding-account-balances-deposits.md) | An external funding account is the other side of every deposit |\n| [0003](docs/adr/0003-lock-only-the-sender-account-during-a-transfer.md) | A transfer locks only the sender account, which is enough to stop overspending |\n| [0004](docs/adr/0004-publish-events-with-rabbitmq-client-instead-of-masstransit.md) | Events are published with RabbitMQ.Client instead of MassTransit |\n| [0005](docs/adr/0005-check-every-transfer-with-a-risk-service-over-grpc-and-fail-closed.md) | Every transfer is checked by a risk service over gRPC, and no money moves without an answer |",
+      "rerank_score": 0.9713375880328715
+    },
+    {
+      "id": 3,
+      "chunk_id": 109,
+      "document_id": "01a2986d-7456-7764-9c29-a26fda11462f",
+      "filename": "ledgerpay-0003-lock-only-the-sender-account-during-a-transfer.md",
+      "heading_path": "Lock only the sender account during a transfer",
+      "page_from": null,
+      "page_to": null,
+      "text": "that lock: with `FOR UPDATE`, two opposite transfers (A to B and B to A) each held one account and waited for the other, and PostgreSQL ended one of them with a deadlock error.\n\nWe rejected the serializable isolation level, which would also stop the double spend but fails conflicting transactions with serialization errors that every caller would have to retry, while a row lock simply makes them wait their turn.",
+      "rerank_score": 0.9598936645981353
+    },
+    {
+      "id": 4,
+      "chunk_id": 111,
+      "document_id": "01a2986d-7466-71c0-8606-2fdc1ce81f8f",
+      "filename": "ledgerpay-0005-check-every-transfer-with-a-risk-service-over-grpc-and-fail-closed.md",
+      "heading_path": "Check every transfer with a risk service over gRPC and fail closed",
+      "page_from": null,
+      "page_to": null,
+      "text": "# Check every transfer with a risk service over gRPC and fail closed\n\nBefore LedgerPay writes a deposit or a transfer, it asks a separate service, LedgerPay.Risk, whether the money may move. The two services talk over gRPC, with the contract in one `protos/risk.proto` file from which each side generates its own code, so a renamed field or a wrong type is a build error instead of a surprise at run time. The call has a one second deadline and is made before the database transaction starts, because a slow network call while the sender account is locked would make every other transfer from that account wait too. If the risk service rejects the transfer, the client gets `422`. If it is down, too slow, fails in any other way, or answers without a decision, the transfer is refused with `503` and no money moves. This \"fail closed\" choice means an outage of the risk service stops deposits and transfers, which we accept: moving money that nobody checked is worse than asking the client to try again later with the same Idempotency-Key.",
+      "rerank_score": 0.7407573089996986
+    },
+    {
+      "id": 5,
+      "chunk_id": 120,
+      "document_id": "01a2986d-7479-72e6-8ae7-6261c27a73cf",
+      "filename": "ledgerpay-README.md",
+      "heading_path": "LedgerPay > How it fits together",
+      "page_from": null,
+      "page_to": null,
+      "text": "A transfer, its two ledger entries and its `TransferCompleted` event are written to PostgreSQL in one transaction, so no event is sent for a transfer that was rolled back. The outbox relay publishes the events afterwards and retries until RabbitMQ confirms them. The risk check runs before that transaction, so a slow risk service never holds the sender's lock.",
+      "rerank_score": 0.7086870129020456
+    }
+  ]
+}

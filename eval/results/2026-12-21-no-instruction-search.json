@@ -1,0 +1,2178 @@
+{
+  "meta": {
+    "label": "no-instruction",
+    "date": "2026-12-21 11:50 UTC",
+    "url": "http://127.0.0.1:8710",
+    "questions": 46,
+    "corpus_files": 50
+  },
+  "threshold": {
+    "min_rerank_score": 0.2,
+    "max_vector_distance": 0.55
+  },
+  "summary": {
+    "vector": {
+      "recall_at_1": 0.2926829268292683,
+      "recall_at_5": 0.6829268292682927,
+      "recall_at_10": 0.7804878048780488,
+      "mrr_at_10": 0.43115563298490134,
+      "recall_at_5_by_kind": {
+        "concept": 0.6896551724137931,
+        "identifier": 0.8571428571428571,
+        "number": 0.4
+      },
+      "reranked": 0,
+      "refusals": {
+        "correct": 0,
+        "unanswerable": 5,
+        "wrong": 0,
+        "answerable": 41,
+        "accuracy": 0.8913043478260869
+      },
+      "latency_ms": {
+        "p50": 31.5,
+        "p95": 44.4
+      }
+    },
+    "hybrid": {
+      "recall_at_1": 0.4634146341463415,
+      "recall_at_5": 0.8780487804878049,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.6295683313975997,
+      "recall_at_5_by_kind": {
+        "concept": 0.896551724137931,
+        "identifier": 1.0,
+        "number": 0.6
+      },
+      "reranked": 0,
+      "refusals": {
+        "correct": 0,
+        "unanswerable": 5,
+        "wrong": 0,
+        "answerable": 41,
+        "accuracy": 0.8913043478260869
+      },
+      "latency_ms": {
+        "p50": 32.8,
+        "p95": 47.2
+      }
+    },
+    "hybrid+rerank": {
+      "recall_at_1": 0.5853658536585366,
+      "recall_at_5": 0.9512195121951219,
+      "recall_at_10": 0.975609756097561,
+      "mrr_at_10": 0.7331591173054588,
+      "recall_at_5_by_kind": {
+        "concept": 0.9310344827586207,
+        "identifier": 1.0,
+        "number": 1.0
+      },
+      "reranked": 46,
+      "refusals": {
+        "correct": 4,
+        "unanswerable": 5,
+        "wrong": 0,
+        "answerable": 41,
+        "accuracy": 0.9782608695652174
+      },
+      "latency_ms": {
+        "p50": 704.1,
+        "p95": 869.6999999999999
+      }
+    }
+  },
+  "sweeps": {
+    "rerank_score": [
+      {
+        "limit": 0.05,
+        "correct": 2,
+        "unanswerable": 5,
+        "wrong": 0,
+        "answerable": 41,
+        "accuracy": 0.9347826086956522
+      },
+      {
+        "limit": 0.1,
+        "correct": 2,
+        "unanswerable": 5,
+        "wrong": 0,
+        "answerable": 41,
+        "accuracy": 0.9347826086956522
+      },
+      {
+        "limit": 0.15,
+        "correct": 3,
+        "unanswerable": 5,
+        "wrong": 0,
+        "answerable": 41,
+        "accuracy": 0.9565217391304348
+      },
+      {
+        "limit": 0.2,
+        "correct": 4,
+        "unanswerable": 5,
+        "wrong": 0,
+        "answerable": 41,
+        "accuracy": 0.9782608695652174
+      },
+      {
+        "limit": 0.3,
+        "correct": 5,
+        "unanswerable": 5,
+        "wrong": 1,
+        "answerable": 41,
+        "accuracy": 0.9782608695652174
+      },
+      {
+        "limit": 0.4,
+        "correct": 5,
+        "unanswerable": 5,
+        "wrong": 1,
+        "answerable": 41,
+        "accuracy": 0.9782608695652174
+      },
+      {
+        "limit": 0.5,
+        "correct": 5,
+        "unanswerable": 5,
+        "wrong": 1,
+        "answerable": 41,
+        "accuracy": 0.9782608695652174
+      },
+      {
+        "limit": 0.6,
+        "correct": 5,
+        "unanswerable": 5,
+        "wrong": 2,
+        "answerable": 41,
+        "accuracy": 0.9565217391304348
+      },
+      {
+        "limit": 0.7,
+        "correct": 5,
+        "unanswerable": 5,
+        "wrong": 2,
+        "answerable": 41,
+        "accuracy": 0.9565217391304348
+      }
+    ],
+    "vector_distance": [
+      {
+        "limit": 0.3,
+        "correct": 3,
+        "unanswerable": 5,
+        "wrong": 7,
+        "answerable": 41,
+        "accuracy": 0.8043478260869565
+      },
+      {
+        "limit": 0.35,
+        "correct": 1,
+        "unanswerable": 5,
+        "wrong": 2,
+        "answerable": 41,
+        "accuracy": 0.8695652173913043
+      },
+      {
+        "limit": 0.4,
+        "correct": 1,
+        "unanswerable": 5,
+        "wrong": 1,
+        "answerable": 41,
+        "accuracy": 0.8913043478260869
+      },
+      {
+        "limit": 0.45,
+        "correct": 1,
+        "unanswerable": 5,
+        "wrong": 0,
+        "answerable": 41,
+        "accuracy": 0.9130434782608695
+      },
+      {
+        "limit": 0.5,
+        "correct": 0,
+        "unanswerable": 5,
+        "wrong": 0,
+        "answerable": 41,
+        "accuracy": 0.8913043478260869
+      },
+      {
+        "limit": 0.55,
+        "correct": 0,
+        "unanswerable": 5,
+        "wrong": 0,
+        "answerable": 41,
+        "accuracy": 0.8913043478260869
+      },
+      {
+        "limit": 0.6,
+        "correct": 0,
+        "unanswerable": 5,
+        "wrong": 0,
+        "answerable": 41,
+        "accuracy": 0.8913043478260869
+      },
+      {
+        "limit": 0.65,
+        "correct": 0,
+        "unanswerable": 5,
+        "wrong": 0,
+        "answerable": 41,
+        "accuracy": 0.8913043478260869
+      },
+      {
+        "limit": 0.7,
+        "correct": 0,
+        "unanswerable": 5,
+        "wrong": 0,
+        "answerable": 41,
+        "accuracy": 0.8913043478260869
+      }
+    ]
+  },
+  "best": {
+    "rerank_score": 0.2,
+    "vector_distance": 0.45
+  },
+  "records": {
+    "vector": [
+      {
+        "question_id": "ledgerpay-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 10,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.277104967330702,
+        "timings_ms": {
+          "embed": 57.3,
+          "search": 17.3,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "ledgerpay-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2525626703723196,
+        "timings_ms": {
+          "embed": 28.0,
+          "search": 10.0,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "ledgerpay-03",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 5,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2463987927440413,
+        "timings_ms": {
+          "embed": 32.1,
+          "search": 10.6,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "ledgerpay-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.19027399726927197,
+        "timings_ms": {
+          "embed": 28.0,
+          "search": 10.9,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "ledgerpay-05",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 4,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2115986312631858,
+        "timings_ms": {
+          "embed": 23.0,
+          "search": 7.7,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "ledgerpay-06",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.21725180868877692,
+        "timings_ms": {
+          "embed": 22.2,
+          "search": 7.6,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "ledgerpay-07",
+        "kind": "concept",
+        "answerable": true,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.21294396039342212,
+        "timings_ms": {
+          "embed": 21.9,
+          "search": 7.4,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.21526444185739513,
+        "timings_ms": {
+          "embed": 23.3,
+          "search": 7.4,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2657308117896402,
+        "timings_ms": {
+          "embed": 27.5,
+          "search": 7.5,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-03",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 3,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.25346976601343385,
+        "timings_ms": {
+          "embed": 22.7,
+          "search": 7.8,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 3,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.23033310824625597,
+        "timings_ms": {
+          "embed": 26.4,
+          "search": 8.2,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-05",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.19171369075772848,
+        "timings_ms": {
+          "embed": 21.9,
+          "search": 7.5,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-06",
+        "kind": "number",
+        "answerable": true,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.27229785359409053,
+        "timings_ms": {
+          "embed": 21.8,
+          "search": 7.8,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-07",
+        "kind": "number",
+        "answerable": true,
+        "rank": 8,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3054047797982047,
+        "timings_ms": {
+          "embed": 22.8,
+          "search": 7.6,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-08",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.20796903348059614,
+        "timings_ms": {
+          "embed": 21.7,
+          "search": 7.4,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.1755185231875127,
+        "timings_ms": {
+          "embed": 22.6,
+          "search": 7.7,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 3,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.1932942586889661,
+        "timings_ms": {
+          "embed": 20.9,
+          "search": 7.3,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-03",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.19730999437684582,
+        "timings_ms": {
+          "embed": 28.7,
+          "search": 10.6,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 5,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.1970104557338036,
+        "timings_ms": {
+          "embed": 26.0,
+          "search": 10.2,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-05",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 4,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.28193946373098666,
+        "timings_ms": {
+          "embed": 33.5,
+          "search": 10.9,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-06",
+        "kind": "number",
+        "answerable": true,
+        "rank": 5,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3130357379466382,
+        "timings_ms": {
+          "embed": 27.6,
+          "search": 10.6,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-07",
+        "kind": "number",
+        "answerable": true,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.23486631747871067,
+        "timings_ms": {
+          "embed": 26.2,
+          "search": 12.0,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "quorumkv-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.24675618905469787,
+        "timings_ms": {
+          "embed": 26.5,
+          "search": 10.4,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "quorumkv-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.207377454100779,
+        "timings_ms": {
+          "embed": 26.9,
+          "search": 10.4,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "quorumkv-03",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 3,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.28599434232844656,
+        "timings_ms": {
+          "embed": 26.0,
+          "search": 11.3,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "quorumkv-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.27835895903900143,
+        "timings_ms": {
+          "embed": 22.4,
+          "search": 7.2,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "quorumkv-05",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 5,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.20271838879112603,
+        "timings_ms": {
+          "embed": 23.9,
+          "search": 7.6,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "quorumkv-06",
+        "kind": "concept",
+        "answerable": true,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2646307445512067,
+        "timings_ms": {
+          "embed": 23.6,
+          "search": 7.5,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "planboard-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 7,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2644041173552554,
+        "timings_ms": {
+          "embed": 21.6,
+          "search": 7.9,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "planboard-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.19106674327447493,
+        "timings_ms": {
+          "embed": 22.2,
+          "search": 7.4,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "planboard-03",
+        "kind": "number",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2608802266691824,
+        "timings_ms": {
+          "embed": 22.6,
+          "search": 7.7,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "planboard-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2742324091722814,
+        "timings_ms": {
+          "embed": 26.1,
+          "search": 7.8,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "planboard-05",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 3,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3381433293989866,
+        "timings_ms": {
+          "embed": 22.8,
+          "search": 7.1,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "planboard-06",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.1889667802013324,
+        "timings_ms": {
+          "embed": 23.7,
+          "search": 8.0,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2378090789060644,
+        "timings_ms": {
+          "embed": 23.1,
+          "search": 7.7,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 5,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3467632849434882,
+        "timings_ms": {
+          "embed": 22.8,
+          "search": 7.5,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-03",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 7,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2003611803915022,
+        "timings_ms": {
+          "embed": 26.6,
+          "search": 11.1,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-04",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.27017590079400045,
+        "timings_ms": {
+          "embed": 24.7,
+          "search": 10.1,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-05",
+        "kind": "concept",
+        "answerable": true,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.4166109214192919,
+        "timings_ms": {
+          "embed": 26.8,
+          "search": 10.4,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-06",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.15571416744167432,
+        "timings_ms": {
+          "embed": 36.1,
+          "search": 10.4,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-07",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3132671189544528,
+        "timings_ms": {
+          "embed": 26.4,
+          "search": 12.0,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "unanswerable-01",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3326569990863735,
+        "timings_ms": {
+          "embed": 28.1,
+          "search": 15.2,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "unanswerable-02",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.22696094352238472,
+        "timings_ms": {
+          "embed": 22.2,
+          "search": 9.3,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "unanswerable-03",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3109648042341584,
+        "timings_ms": {
+          "embed": 22.0,
+          "search": 8.2,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "unanswerable-04",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.29997821451387074,
+        "timings_ms": {
+          "embed": 21.6,
+          "search": 7.7,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "unanswerable-05",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.26930401531762405,
+        "timings_ms": {
+          "embed": 20.1,
+          "search": 7.5,
+          "rerank": 0.0
+        }
+      }
+    ],
+    "hybrid": [
+      {
+        "question_id": "ledgerpay-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 4,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.277104967330702,
+        "timings_ms": {
+          "embed": 33.7,
+          "search": 13.3,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "ledgerpay-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2525626703723196,
+        "timings_ms": {
+          "embed": 27.2,
+          "search": 11.0,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "ledgerpay-03",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2463987927440413,
+        "timings_ms": {
+          "embed": 27.3,
+          "search": 17.1,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "ledgerpay-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.19027399726927197,
+        "timings_ms": {
+          "embed": 31.4,
+          "search": 10.9,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "ledgerpay-05",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 3,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2115986312631858,
+        "timings_ms": {
+          "embed": 20.0,
+          "search": 10.2,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "ledgerpay-06",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.21725180868877692,
+        "timings_ms": {
+          "embed": 21.3,
+          "search": 9.5,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "ledgerpay-07",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.24655547003281053,
+        "timings_ms": {
+          "embed": 21.6,
+          "search": 11.2,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 9,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.21526444185739513,
+        "timings_ms": {
+          "embed": 22.0,
+          "search": 10.1,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2657308117896402,
+        "timings_ms": {
+          "embed": 21.3,
+          "search": 10.5,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-03",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.25346976601343385,
+        "timings_ms": {
+          "embed": 21.5,
+          "search": 10.6,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.23033310824625597,
+        "timings_ms": {
+          "embed": 22.2,
+          "search": 10.6,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-05",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.19171369075772848,
+        "timings_ms": {
+          "embed": 21.4,
+          "search": 10.2,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-06",
+        "kind": "number",
+        "answerable": true,
+        "rank": 6,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.27229785359409053,
+        "timings_ms": {
+          "embed": 22.4,
+          "search": 9.7,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-07",
+        "kind": "number",
+        "answerable": true,
+        "rank": 4,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3054047797982047,
+        "timings_ms": {
+          "embed": 21.3,
+          "search": 9.3,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flashcart-08",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 2,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.20796903348059614,
+        "timings_ms": {
+          "embed": 22.2,
+          "search": 9.7,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 5,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.1755185231875127,
+        "timings_ms": {
+          "embed": 21.4,
+          "search": 10.2,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.1932942586889661,
+        "timings_ms": {
+          "embed": 21.1,
+          "search": 11.4,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-03",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 5,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2507745625434411,
+        "timings_ms": {
+          "embed": 29.4,
+          "search": 15.8,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.26463622901646777,
+        "timings_ms": {
+          "embed": 25.8,
+          "search": 15.6,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-05",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.28193946373098666,
+        "timings_ms": {
+          "embed": 32.8,
+          "search": 15.3,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-06",
+        "kind": "number",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3186712186360827,
+        "timings_ms": {
+          "embed": 26.4,
+          "search": 16.3,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "flagforge-07",
+        "kind": "number",
+        "answerable": true,
+        "rank": 7,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.23486631747871067,
+        "timings_ms": {
+          "embed": 26.8,
+          "search": 17.5,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "quorumkv-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 8,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.25787975914492134,
+        "timings_ms": {
+          "embed": 30.6,
+          "search": 15.7,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "quorumkv-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.207377454100779,
+        "timings_ms": {
+          "embed": 25.6,
+          "search": 19.1,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "quorumkv-03",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.28599434232844656,
+        "timings_ms": {
+          "embed": 22.9,
+          "search": 10.2,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "quorumkv-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.27835895903900143,
+        "timings_ms": {
+          "embed": 21.7,
+          "search": 9.9,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "quorumkv-05",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 3,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2708559967455868,
+        "timings_ms": {
+          "embed": 21.4,
+          "search": 8.2,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "quorumkv-06",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 3,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.37029452017111963,
+        "timings_ms": {
+          "embed": 20.5,
+          "search": 7.2,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "planboard-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2644041173552554,
+        "timings_ms": {
+          "embed": 27.5,
+          "search": 14.9,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "planboard-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 4,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.19106674327447493,
+        "timings_ms": {
+          "embed": 25.3,
+          "search": 11.9,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "planboard-03",
+        "kind": "number",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2608802266691824,
+        "timings_ms": {
+          "embed": 22.2,
+          "search": 10.7,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "planboard-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2742324091722814,
+        "timings_ms": {
+          "embed": 21.0,
+          "search": 9.8,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "planboard-05",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 5,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3381433293989866,
+        "timings_ms": {
+          "embed": 20.9,
+          "search": 9.7,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "planboard-06",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.1889667802013324,
+        "timings_ms": {
+          "embed": 22.1,
+          "search": 10.0,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2378090789060644,
+        "timings_ms": {
+          "embed": 21.0,
+          "search": 10.9,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 6,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3467632849434882,
+        "timings_ms": {
+          "embed": 26.7,
+          "search": 9.6,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-03",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 4,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.2003611803915022,
+        "timings_ms": {
+          "embed": 28.1,
+          "search": 17.5,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-04",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.29129897044860265,
+        "timings_ms": {
+          "embed": 23.1,
+          "search": 19.9,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-05",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.4166109214192919,
+        "timings_ms": {
+          "embed": 24.4,
+          "search": 14.7,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-06",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.15571416744167432,
+        "timings_ms": {
+          "embed": 26.7,
+          "search": 15.0,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "switchyard-07",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 1,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3132671189544528,
+        "timings_ms": {
+          "embed": 32.7,
+          "search": 21.6,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "unanswerable-01",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3326569990863735,
+        "timings_ms": {
+          "embed": 27.2,
+          "search": 20.0,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "unanswerable-02",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.22696094352238472,
+        "timings_ms": {
+          "embed": 22.8,
+          "search": 9.3,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "unanswerable-03",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.47958032392126737,
+        "timings_ms": {
+          "embed": 22.0,
+          "search": 10.0,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "unanswerable-04",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.29997821451387074,
+        "timings_ms": {
+          "embed": 19.7,
+          "search": 10.2,
+          "rerank": 0.0
+        }
+      },
+      {
+        "question_id": "unanswerable-05",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": false,
+        "best_rerank_score": null,
+        "min_vector_distance": 0.3172643649071113,
+        "timings_ms": {
+          "embed": 19.9,
+          "search": 8.2,
+          "rerank": 0.0
+        }
+      }
+    ],
+    "hybrid+rerank": [
+      {
+        "question_id": "ledgerpay-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9653660984099788,
+        "min_vector_distance": 0.3329838516826932,
+        "timings_ms": {
+          "embed": 29.6,
+          "search": 14.0,
+          "rerank": 659.2
+        }
+      },
+      {
+        "question_id": "ledgerpay-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9922006672263624,
+        "min_vector_distance": 0.2525626703723196,
+        "timings_ms": {
+          "embed": 21.8,
+          "search": 14.4,
+          "rerank": 633.7
+        }
+      },
+      {
+        "question_id": "ledgerpay-03",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9943436919578289,
+        "min_vector_distance": 0.30409544967749147,
+        "timings_ms": {
+          "embed": 23.4,
+          "search": 17.1,
+          "rerank": 653.9
+        }
+      },
+      {
+        "question_id": "ledgerpay-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9993473915632454,
+        "min_vector_distance": 0.19027399726927197,
+        "timings_ms": {
+          "embed": 23.2,
+          "search": 12.0,
+          "rerank": 656.0
+        }
+      },
+      {
+        "question_id": "ledgerpay-05",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9864769252795632,
+        "min_vector_distance": 0.2115986312631858,
+        "timings_ms": {
+          "embed": 18.6,
+          "search": 9.7,
+          "rerank": 586.8
+        }
+      },
+      {
+        "question_id": "ledgerpay-06",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9790696148545676,
+        "min_vector_distance": 0.21725180868877692,
+        "timings_ms": {
+          "embed": 19.7,
+          "search": 10.6,
+          "rerank": 539.4
+        }
+      },
+      {
+        "question_id": "ledgerpay-07",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9944397360989435,
+        "min_vector_distance": 0.2517387493926496,
+        "timings_ms": {
+          "embed": 18.2,
+          "search": 11.8,
+          "rerank": 648.0
+        }
+      },
+      {
+        "question_id": "flashcart-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 3,
+        "reranked": true,
+        "best_rerank_score": 0.976389210037102,
+        "min_vector_distance": 0.21526444185739513,
+        "timings_ms": {
+          "embed": 19.0,
+          "search": 10.4,
+          "rerank": 668.2
+        }
+      },
+      {
+        "question_id": "flashcart-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9988931746182459,
+        "min_vector_distance": 0.2657308117896402,
+        "timings_ms": {
+          "embed": 18.8,
+          "search": 10.7,
+          "rerank": 725.7
+        }
+      },
+      {
+        "question_id": "flashcart-03",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 3,
+        "reranked": true,
+        "best_rerank_score": 0.9549266263583592,
+        "min_vector_distance": 0.2895266570353543,
+        "timings_ms": {
+          "embed": 19.0,
+          "search": 9.9,
+          "rerank": 659.9
+        }
+      },
+      {
+        "question_id": "flashcart-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9741963719620775,
+        "min_vector_distance": 0.26544632109676447,
+        "timings_ms": {
+          "embed": 20.4,
+          "search": 10.6,
+          "rerank": 696.5
+        }
+      },
+      {
+        "question_id": "flashcart-05",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9680397568839536,
+        "min_vector_distance": 0.19538457503677398,
+        "timings_ms": {
+          "embed": 19.0,
+          "search": 10.0,
+          "rerank": 645.3
+        }
+      },
+      {
+        "question_id": "flashcart-06",
+        "kind": "number",
+        "answerable": true,
+        "rank": 2,
+        "reranked": true,
+        "best_rerank_score": 0.9075861443460166,
+        "min_vector_distance": 0.27229785359409053,
+        "timings_ms": {
+          "embed": 19.1,
+          "search": 10.3,
+          "rerank": 655.3
+        }
+      },
+      {
+        "question_id": "flashcart-07",
+        "kind": "number",
+        "answerable": true,
+        "rank": 2,
+        "reranked": true,
+        "best_rerank_score": 0.9820061410526603,
+        "min_vector_distance": 0.3054047797982047,
+        "timings_ms": {
+          "embed": 19.6,
+          "search": 10.4,
+          "rerank": 657.6
+        }
+      },
+      {
+        "question_id": "flashcart-08",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9852417820458322,
+        "min_vector_distance": 0.20796903348059614,
+        "timings_ms": {
+          "embed": 20.0,
+          "search": 10.0,
+          "rerank": 669.2
+        }
+      },
+      {
+        "question_id": "flagforge-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": true,
+        "best_rerank_score": 0.9596223603144264,
+        "min_vector_distance": 0.1755185231875127,
+        "timings_ms": {
+          "embed": 18.0,
+          "search": 9.6,
+          "rerank": 672.1
+        }
+      },
+      {
+        "question_id": "flagforge-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9973955887449272,
+        "min_vector_distance": 0.1932942586889661,
+        "timings_ms": {
+          "embed": 18.9,
+          "search": 10.0,
+          "rerank": 710.5
+        }
+      },
+      {
+        "question_id": "flagforge-03",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 2,
+        "reranked": true,
+        "best_rerank_score": 0.9652966963873909,
+        "min_vector_distance": 0.2507745625434411,
+        "timings_ms": {
+          "embed": 21.9,
+          "search": 17.1,
+          "rerank": 666.5
+        }
+      },
+      {
+        "question_id": "flagforge-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9621405888741381,
+        "min_vector_distance": 0.26793698545514155,
+        "timings_ms": {
+          "embed": 20.5,
+          "search": 13.9,
+          "rerank": 715.2
+        }
+      },
+      {
+        "question_id": "flagforge-05",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.8942009892100982,
+        "min_vector_distance": 0.30749991528673015,
+        "timings_ms": {
+          "embed": 23.0,
+          "search": 15.4,
+          "rerank": 665.7
+        }
+      },
+      {
+        "question_id": "flagforge-06",
+        "kind": "number",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.996739997886681,
+        "min_vector_distance": 0.339639309451199,
+        "timings_ms": {
+          "embed": 22.8,
+          "search": 17.1,
+          "rerank": 694.8
+        }
+      },
+      {
+        "question_id": "flagforge-07",
+        "kind": "number",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9576967413098126,
+        "min_vector_distance": 0.2585530897505287,
+        "timings_ms": {
+          "embed": 23.2,
+          "search": 18.3,
+          "rerank": 682.2
+        }
+      },
+      {
+        "question_id": "quorumkv-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": null,
+        "reranked": true,
+        "best_rerank_score": 0.877243261923165,
+        "min_vector_distance": 0.25787975914492134,
+        "timings_ms": {
+          "embed": 22.6,
+          "search": 16.5,
+          "rerank": 759.9
+        }
+      },
+      {
+        "question_id": "quorumkv-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": true,
+        "best_rerank_score": 0.9823229177926277,
+        "min_vector_distance": 0.207377454100779,
+        "timings_ms": {
+          "embed": 25.9,
+          "search": 15.2,
+          "rerank": 662.5
+        }
+      },
+      {
+        "question_id": "quorumkv-03",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.8320234533924017,
+        "min_vector_distance": 0.29948224422229663,
+        "timings_ms": {
+          "embed": 19.7,
+          "search": 11.3,
+          "rerank": 704.2
+        }
+      },
+      {
+        "question_id": "quorumkv-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9776223028336867,
+        "min_vector_distance": 0.27835895903900143,
+        "timings_ms": {
+          "embed": 19.6,
+          "search": 10.3,
+          "rerank": 628.5
+        }
+      },
+      {
+        "question_id": "quorumkv-05",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9838904987205824,
+        "min_vector_distance": 0.2708559967455868,
+        "timings_ms": {
+          "embed": 18.3,
+          "search": 7.5,
+          "rerank": 670.3
+        }
+      },
+      {
+        "question_id": "quorumkv-06",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.5576292318928153,
+        "min_vector_distance": 0.37029452017111963,
+        "timings_ms": {
+          "embed": 18.3,
+          "search": 7.5,
+          "rerank": 652.7
+        }
+      },
+      {
+        "question_id": "planboard-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": true,
+        "best_rerank_score": 0.8703525814693139,
+        "min_vector_distance": 0.2644041173552554,
+        "timings_ms": {
+          "embed": 18.8,
+          "search": 10.2,
+          "rerank": 698.9
+        }
+      },
+      {
+        "question_id": "planboard-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 3,
+        "reranked": true,
+        "best_rerank_score": 0.9640741788704478,
+        "min_vector_distance": 0.19106674327447493,
+        "timings_ms": {
+          "embed": 19.7,
+          "search": 11.4,
+          "rerank": 692.5
+        }
+      },
+      {
+        "question_id": "planboard-03",
+        "kind": "number",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.9688769678365496,
+        "min_vector_distance": 0.2608802266691824,
+        "timings_ms": {
+          "embed": 19.3,
+          "search": 10.4,
+          "rerank": 697.5
+        }
+      },
+      {
+        "question_id": "planboard-04",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.8491159260946064,
+        "min_vector_distance": 0.2742324091722814,
+        "timings_ms": {
+          "embed": 18.9,
+          "search": 11.0,
+          "rerank": 762.4
+        }
+      },
+      {
+        "question_id": "planboard-05",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 4,
+        "reranked": true,
+        "best_rerank_score": 0.9010432959261305,
+        "min_vector_distance": 0.3381433293989866,
+        "timings_ms": {
+          "embed": 19.1,
+          "search": 10.1,
+          "rerank": 663.4
+        }
+      },
+      {
+        "question_id": "planboard-06",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 2,
+        "reranked": true,
+        "best_rerank_score": 0.8522702113173926,
+        "min_vector_distance": 0.1889667802013324,
+        "timings_ms": {
+          "embed": 19.7,
+          "search": 10.2,
+          "rerank": 776.6
+        }
+      },
+      {
+        "question_id": "switchyard-01",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 3,
+        "reranked": true,
+        "best_rerank_score": 0.9876525945103195,
+        "min_vector_distance": 0.25767891429378853,
+        "timings_ms": {
+          "embed": 18.8,
+          "search": 11.3,
+          "rerank": 804.6
+        }
+      },
+      {
+        "question_id": "switchyard-02",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 3,
+        "reranked": true,
+        "best_rerank_score": 0.9706011120128837,
+        "min_vector_distance": 0.39677646236980857,
+        "timings_ms": {
+          "embed": 20.2,
+          "search": 8.7,
+          "rerank": 774.9
+        }
+      },
+      {
+        "question_id": "switchyard-03",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 4,
+        "reranked": true,
+        "best_rerank_score": 0.9596561304115543,
+        "min_vector_distance": 0.2003611803915022,
+        "timings_ms": {
+          "embed": 27.4,
+          "search": 19.2,
+          "rerank": 897.2
+        }
+      },
+      {
+        "question_id": "switchyard-04",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.7367630273288829,
+        "min_vector_distance": 0.27017590079400045,
+        "timings_ms": {
+          "embed": 24.9,
+          "search": 16.5,
+          "rerank": 828.3
+        }
+      },
+      {
+        "question_id": "switchyard-05",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 7,
+        "reranked": true,
+        "best_rerank_score": 0.29866174786347466,
+        "min_vector_distance": 0.4166109214192919,
+        "timings_ms": {
+          "embed": 23.3,
+          "search": 14.9,
+          "rerank": 747.8
+        }
+      },
+      {
+        "question_id": "switchyard-06",
+        "kind": "concept",
+        "answerable": true,
+        "rank": 4,
+        "reranked": true,
+        "best_rerank_score": 0.9569310205583423,
+        "min_vector_distance": 0.15571416744167432,
+        "timings_ms": {
+          "embed": 22.0,
+          "search": 14.7,
+          "rerank": 797.7
+        }
+      },
+      {
+        "question_id": "switchyard-07",
+        "kind": "identifier",
+        "answerable": true,
+        "rank": 1,
+        "reranked": true,
+        "best_rerank_score": 0.98125579333436,
+        "min_vector_distance": 0.3132671189544528,
+        "timings_ms": {
+          "embed": 32.7,
+          "search": 17.5,
+          "rerank": 875.4
+        }
+      },
+      {
+        "question_id": "unanswerable-01",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": true,
+        "best_rerank_score": 0.027253106145836262,
+        "min_vector_distance": 0.3326569990863735,
+        "timings_ms": {
+          "embed": 37.2,
+          "search": 14.1,
+          "rerank": 595.0
+        }
+      },
+      {
+        "question_id": "unanswerable-02",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": true,
+        "best_rerank_score": 0.10842019658161495,
+        "min_vector_distance": 0.22696094352238472,
+        "timings_ms": {
+          "embed": 21.4,
+          "search": 8.1,
+          "rerank": 592.4
+        }
+      },
+      {
+        "question_id": "unanswerable-03",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": true,
+        "best_rerank_score": 0.008308392943909958,
+        "min_vector_distance": 0.3214919950355273,
+        "timings_ms": {
+          "embed": 18.2,
+          "search": 9.3,
+          "rerank": 683.5
+        }
+      },
+      {
+        "question_id": "unanswerable-04",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": true,
+        "best_rerank_score": 0.16934989828959618,
+        "min_vector_distance": 0.29997821451387074,
+        "timings_ms": {
+          "embed": 19.8,
+          "search": 10.0,
+          "rerank": 680.9
+        }
+      },
+      {
+        "question_id": "unanswerable-05",
+        "kind": "unanswerable",
+        "answerable": false,
+        "rank": null,
+        "reranked": true,
+        "best_rerank_score": 0.23317292972982354,
+        "min_vector_distance": 0.3172643649071113,
+        "timings_ms": {
+          "embed": 19.0,
+          "search": 8.0,
+          "rerank": 636.2
+        }
+      }
+    ]
+  }
+}

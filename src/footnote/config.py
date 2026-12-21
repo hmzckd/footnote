@@ -39,7 +39,7 @@ class Settings(DatabaseSettings):
     switchyard_key: SecretStr = SecretStr("")
     switchyard_key_file: Path | None = None
     embedding_model: str = "embed"
-    query_instruction: str = "Given a question, retrieve passages that answer it"
+    query_instruction: str = ""
     embedding_batch_size: int = Field(default=32, ge=1, le=256)
     model_timeout_seconds: float = Field(default=60.0, gt=0)
 

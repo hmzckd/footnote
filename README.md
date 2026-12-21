@@ -25,7 +25,9 @@ tests and CI use fake models, and the real models run on Ollama and llama.cpp.
   removed, and a question without good sources gets "I could not find this in the documents." without a model call.
 - **Streaming** with server-sent events; when the client leaves, the model is stopped.
 - **Evaluation:** 46 questions over 50 documents from six repositories, with recall, MRR, refusal accuracy and an
-  optional judge model for correctness and faithfulness.
+  optional judge model for correctness and faithfulness, measured with the real models on a Colab GPU
+  ([docs/eval.md](docs/eval.md)): 95% of the questions find a relevant chunk in the first five, and all five
+  unanswerable questions are refused.
 - **Metrics and a Grafana dashboard:** where a question's time goes, the "don't know" share, uncited answers,
   abandoned streams and the document queue.
 - **One command to run it all:** a compose profile with Switchyard pinned to a commit and a one-shot service that
@@ -274,9 +276,9 @@ numbers. The `fixed` method cuts every 400 tokens without looking and exists as 
 `POST /search` runs two searches over the collection's chunks, merges them and reranks the best of them:
 
 - **Vector search:** the question is embedded through Switchyard and the 40 chunks closest by cosine distance are
-  taken. The question is embedded with the instruction Qwen3-Embedding expects for queries
-  (`Instruct: Given a question, retrieve passages that answer it\nQuery:...`); documents are embedded without one.
-  `FOOTNOTE_QUERY_INSTRUCTION=` turns it off for measurements.
+  taken. The question is embedded as asked. `FOOTNOTE_QUERY_INSTRUCTION` puts the query instruction Qwen3-Embedding's
+  model card recommends in front of it (`Instruct: <instruction>\nQuery:...`); in our measurement it halved vector
+  search's recall, so it is off by default ([ADR 0011](docs/adr/0011-embed-the-question-as-asked-without-an-instruction.md)).
 - **Full-text search:** the 40 chunks that contain the most, and the rarest, of the question's terms. The question
   goes through `websearch_to_tsquery('english', ...)`; a phrase such as `ORDER_NOT_PENDING` stays one term, and a
   chunk scores the sum of the inverse document frequency (BM25's IDF) of the terms it contains, so a chunk does
@@ -467,7 +469,7 @@ and `qwen3:8b`, llama.cpp's server with `bge-reranker-v2-m3`, Switchyard at the 
 Footnote from `main`. On the evaluation set it measures:
 
 - **Chunking:** structured chunks against blind 400-token chunks, each in its own collection.
-- **Query instruction:** the structured collection searched again with `FOOTNOTE_QUERY_INSTRUCTION=` (off).
+- **Query instruction:** the structured collection searched again with `FOOTNOTE_QUERY_INSTRUCTION` set.
 - **Search:** vector, full-text, hybrid, and hybrid with reranking, for each of the above (recall@1/5/10, MRR@10).
 - **The "don't know" threshold:** every rerank score limit from 0.05 to 0.7; the one with the most right decisions
   (answer or refuse) is chosen, and the answers are measured at it, graded by `qwen3:8b` as the judge.
@@ -477,8 +479,26 @@ Footnote from `main`. On the evaluation set it measures:
   never given.
 
 It downloads a zip with `summary.md` and every report. With `USE_MODELS = False` the same steps run on a CPU runtime
-with fake models in a few minutes, which checks the notebook, not the quality. The numbers of the first full run go
-into `docs/eval.md`.
+with fake models in a few minutes, which checks the notebook, not the quality.
+
+The first run (T4, 2026-12-21) is in [docs/eval.md](docs/eval.md), with every report in `eval/results/`:
+
+| Structured chunks, no instruction | Recall@1 | Recall@5 | MRR@10 | p50 ms |
+|---|---|---|---|---|
+| vector | 29% | 68% | 0.43 | 32 |
+| full text | 59% | 98% | 0.72 | 42 |
+| hybrid | 46% | 88% | 0.63 | 33 |
+| hybrid + rerank | 59% | 95% | 0.73 | 704 |
+
+- **Reranking** lifts recall@1 from 27-46% to 59% and costs about 0.7 s on a T4.
+- **"Don't know":** at the default threshold 0.2 all 5 unanswerable questions were refused (4 by the threshold, 1 by
+  the model) and none of the 41 answerable ones; answers were grounded in 100% and stated 86% of the expected points.
+  The vector distance cannot tell the two kinds apart, so without the reranker Footnote rarely refuses.
+- **The query instruction** halved vector recall@5 (34% against 68%) and is now off by default.
+- **Structured and blind chunks** find about the same on questions labelled by file (28 and 27 of 30 after
+  reranking); structured chunks stay for their heading paths.
+- **Prompt injection:** escaping kept the fake source out (no fake time, no fake citation), but `qwen3:8b` added the
+  word the document asked for to all three answers.
 
 ## Design decisions
 
@@ -494,6 +514,7 @@ into `docs/eval.md`.
 | Measure on a fixed question set | Chunker, search mode and the "don't know" threshold are chosen with numbers, not by feel | [0008](docs/adr/0008-measure-retrieval-and-answers-on-a-fixed-question-set.md) |
 | Prometheus metrics per stage, without collection labels | Shows where the time goes and how often Footnote refuses; a collection label would multiply every series | [0009](docs/adr/0009-count-what-each-question-and-document-costs-in-prometheus-metrics.md) |
 | One compose command, Switchyard pinned to a commit, the key in a file | The whole system starts the same way everywhere, a Switchyard change cannot break Footnote unnoticed, and only a one-shot job holds Switchyard's admin key | [0010](docs/adr/0010-run-the-whole-stack-with-one-compose-command-and-hand-over-the-key-in-a-file.md) |
+| The question is embedded without an instruction | Measured with the real models, the recommended query instruction halved vector recall; reranked results are the same either way | [0011](docs/adr/0011-embed-the-question-as-asked-without-an-instruction.md) |
 
 ## Known limits
 
@@ -507,6 +528,10 @@ into `docs/eval.md`.
   `/health` warns about the old vectors.
 - **`grounded` means at least one valid citation.** A citation to a source that does not support the sentence still
   counts; the judge model in the evaluation measures that, the service does not.
+- **A document can still steer the answer.** Escaping stops fake sources and fake citations, but in the measurement
+  `qwen3:8b` obeyed a plain instruction written inside a document. Answers cite their sources so a reader can check.
+- **Without the reranker, "don't know" is weak.** The vector distance does not separate answerable from unanswerable
+  questions, so the fallback limit rarely refuses.
 - **The fake models prove only that the pieces work together.** They score by shared words; quality needs the real
   models.
 - **`/metrics`, the worker's metrics port and Grafana have no login.** Keep those ports private.
@@ -529,7 +554,10 @@ the Colab notebook and checks that it runs the same Switchyard commit as `compos
 
 ## Roadmap
 
-- Publish the numbers of the Colab run in `docs/eval.md` and set the default "don't know" threshold from them.
+- Defences against instructions inside documents (the rule repeated after the sources, a larger model, a check of
+  the answer before it is returned), measured with the same test.
+- More unanswerable questions and heading-independent labels, so that the threshold and the chunkers can be compared
+  with more confidence.
 - Grade the answers with a bigger judge than the model that wrote them (Qwen3-32B on an A100 through Switchyard's
   `chat-big`).
 
@@ -537,4 +565,5 @@ the Colab notebook and checks that it runs the same Switchyard commit as `compos
 
 - [GLOSSARY.md](GLOSSARY.md): the words this project uses
 - [docs/adr](docs/adr): architecture decisions
+- [docs/eval.md](docs/eval.md): measurements with the real models
 - [eval/corpus/SOURCES.md](eval/corpus/SOURCES.md): where the evaluation documents come from

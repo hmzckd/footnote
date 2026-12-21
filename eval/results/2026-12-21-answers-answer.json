@@ -1,0 +1,1326 @@
+{
+  "meta": {
+    "label": "answers",
+    "date": "2026-12-21 12:14 UTC",
+    "url": "http://127.0.0.1:8710",
+    "questions": 46,
+    "corpus_files": 50,
+    "judge": "chat-smart",
+    "chat_model": "qwen3:8b"
+  },
+  "summary": {
+    "questions": 46,
+    "answered": 41,
+    "right_refusals": 5,
+    "unanswerable": 5,
+    "wrong_refusals": 0,
+    "answerable": 41,
+    "judged": 41,
+    "judge_errors": 0,
+    "correctness": 0.8556910569105691,
+    "faithfulness": 0.7073170731707317,
+    "grounded": 1.0,
+    "dropped_citations": 0,
+    "latency_ms": {
+      "p50": 2110.0,
+      "p95": 6673.8
+    }
+  },
+  "records": [
+    {
+      "question_id": "ledgerpay-01",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 2,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "LedgerPay accounts have no balance column because a balance is derived from the sum of the account's ledger entries [1]. A balance is found by summing all the ledger entries associated with an account [4].",
+      "timings_ms": {
+        "embed": 191.2,
+        "search": 15.3,
+        "rerank": 1897.2,
+        "first_token": null,
+        "answer": 6.3,
+        "total": 2110.0
+      },
+      "points": [
+        true,
+        false,
+        false
+      ],
+      "unsupported": [
+        "A balance is found by summing all the ledger entries associated with an account"
+      ],
+      "judge_error": null
+    },
+    {
+      "question_id": "ledgerpay-02",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The money of a LedgerPay deposit comes from the external funding account [2].",
+      "timings_ms": {
+        "embed": 27.4,
+        "search": 13.5,
+        "rerank": 729.2,
+        "first_token": null,
+        "answer": 10.3,
+        "total": 780.6
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "ledgerpay-03",
+      "kind": "identifier",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "A LedgerPay transfer locks only the sender account row. It uses `FOR NO KEY UPDATE` instead of `FOR UPDATE` to avoid blocking the `FOR KEY SHARE` lock used when inserting a transfer and its ledger entries, which prevents deadlocks that could occur with `FOR UPDATE` [1].",
+      "timings_ms": {
+        "embed": 34.4,
+        "search": 20.2,
+        "rerank": 751.1,
+        "first_token": null,
+        "answer": 5.7,
+        "total": 811.5
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "ledgerpay-04",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "LedgerPay uses RabbitMQ.Client instead of MassTransit because MassTransit 9 requires a paid license with no free tier, and MassTransit 8 is no longer supported. This makes MassTransit unsuitable for a service that needs ongoing security updates. RabbitMQ.Client is free under the Apache 2.0 license and maintained by the RabbitMQ team [1].",
+      "timings_ms": {
+        "embed": 28.3,
+        "search": 12.3,
+        "rerank": 725.4,
+        "first_token": null,
+        "answer": 5.7,
+        "total": 771.7
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "ledgerpay-05",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The transfer is refused with `503` and no money moves [1].",
+      "timings_ms": {
+        "embed": 38.4,
+        "search": 20.5,
+        "rerank": 717.6,
+        "first_token": null,
+        "answer": 11.9,
+        "total": 788.6
+      },
+      "points": [
+        true,
+        true,
+        false
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "ledgerpay-06",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "A LedgerPay reconciliation run checks if the ledger still holds together: all ledger entries add up to zero, every transfer of the checked day has exactly two entries that add up to zero, and no customer account is below zero. It runs every night for the day before and can also be started by hand at any time [1].",
+      "timings_ms": {
+        "embed": 29.4,
+        "search": 15.0,
+        "rerank": 679.8,
+        "first_token": null,
+        "answer": 3.9,
+        "total": 728.2
+      },
+      "points": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "ledgerpay-07",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "LedgerPay ensures one trace from the transfer request to the notification service by carrying the trace context through the outbox row and continuing the same trace from it after the relay publishes the event up to two seconds after the request has finished. This trace is then carried to the notification service via RabbitMQ message headers [1].",
+      "timings_ms": {
+        "embed": 27.7,
+        "search": 14.3,
+        "rerank": 683.0,
+        "first_token": null,
+        "answer": 3.8,
+        "total": 728.9
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "flashcart-01",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 2,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "FlashCart stops two concurrent orders from selling the same unit of stock by locking the product row while placing an order, which ensures that orders for the same product wait for each other and each one sees the stock the previous one left [3]. This approach prevents overselling during flash sales [5].",
+      "timings_ms": {
+        "embed": 22.8,
+        "search": 11.1,
+        "rerank": 745.9,
+        "first_token": null,
+        "answer": 4.0,
+        "total": 783.9
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "flashcart-02",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "FlashCart keeps pessimistic locking as the default because, although optimistic locking had a lower median response time, it resulted in some customers being asked to try again while units were still available. This behavior is less desirable in scenarios like flash sales where many orders are placed simultaneously, as it can lead to a poor customer experience. Pessimistic locking ensures that no customers are turned away while stock is available, making it the preferred default [1].",
+      "timings_ms": {
+        "embed": 24.1,
+        "search": 13.7,
+        "rerank": 765.8,
+        "first_token": null,
+        "answer": 3.9,
+        "total": 807.6
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "flashcart-03",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "FlashCart uses an insert-first approach with a unique key on the payment event's id. When a payment event is received, it attempts to insert the event into the `payment_events` table. If the event's id already exists, the insert operation does nothing, ensuring the event is applied only once [3].",
+      "timings_ms": {
+        "embed": 24.4,
+        "search": 10.3,
+        "rerank": 693.7,
+        "first_token": null,
+        "answer": 3.9,
+        "total": 732.4
+      },
+      "points": [
+        true,
+        true,
+        false
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "flashcart-04",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "FlashCart uses an outbox table to send refunds to the payment provider to ensure reliability and avoid issues with direct calls. Direct calls risk losing refunds if there is a crash or provider outage, and they cannot be retried. The outbox allows refunds to be retried with backoff and ensures they are processed even if the initial call fails [1].",
+      "timings_ms": {
+        "embed": 26.9,
+        "search": 14.0,
+        "rerank": 753.2,
+        "first_token": null,
+        "answer": 7.4,
+        "total": 801.6
+      },
+      "points": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "flashcart-05",
+      "kind": "identifier",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "FlashCart gives order events the Kafka message key `order-<id>`, where `<id>` is the order's unique identifier. The relay cares about this key because Kafka keeps the order of records with the same key only in the order they are sent, so the relay ensures a message is only processed when no older unsent message with the same key exists [2].",
+      "timings_ms": {
+        "embed": 25.2,
+        "search": 12.3,
+        "rerank": 691.8,
+        "first_token": null,
+        "answer": 3.8,
+        "total": 733.2
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "flashcart-06",
+      "kind": "number",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "A customer has 15 minutes to pay for a FlashCart order before it is cancelled automatically [3].",
+      "timings_ms": {
+        "embed": 23.3,
+        "search": 10.2,
+        "rerank": 682.3,
+        "first_token": null,
+        "answer": 4.0,
+        "total": 720.0
+      },
+      "points": [
+        true,
+        false,
+        true
+      ],
+      "unsupported": [
+        "The UnpaidOrderCanceller job runs 30 seconds after its previous run and cancels due orders"
+      ],
+      "judge_error": null
+    },
+    {
+      "question_id": "flashcart-07",
+      "kind": "number",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The stock shown in FlashCart's product list can be up to 5 seconds old [3].",
+      "timings_ms": {
+        "embed": 22.6,
+        "search": 10.6,
+        "rerank": 687.5,
+        "first_token": null,
+        "answer": 4.1,
+        "total": 724.8
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "flashcart-08",
+      "kind": "identifier",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 3,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "When a client places a FlashCart order twice with the same Idempotency-Key, the second request will return the first order instead of placing a second one [1]. If the first request fails with a 409 (insufficient stock), the second request will insert the key and place the order itself [5]. If the product or quantity in the second request differs from the first, the request gets a 422 response [2].",
+      "timings_ms": {
+        "embed": 24.9,
+        "search": 11.6,
+        "rerank": 699.1,
+        "first_token": null,
+        "answer": 4.0,
+        "total": 739.8
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "flagforge-01",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "FlagForge decides which users get `true` in a percentage rollout by using a bucketing method. Each user is assigned a bucket number from 0 to 9,999 based on the first 8 bytes of `sha256(\"<flag key>.<user key>\")`, read as a big-endian unsigned integer, modulo 10,000. A user gets `true` if their bucket is below `true_percent * 100` [2].",
+      "timings_ms": {
+        "embed": 23.6,
+        "search": 12.3,
+        "rerank": 753.7,
+        "first_token": null,
+        "answer": 3.9,
+        "total": 793.6
+      },
+      "points": [
+        true,
+        true,
+        false
+      ],
+      "unsupported": [
+        "The same input always gives the same bucket, so a user's answer is stable; adding the flag key means each flag picks a different slice of users; and raising the percentage only moves the threshold up, so users who already had the feature keep it."
+      ],
+      "judge_error": null
+    },
+    {
+      "question_id": "flagforge-02",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The FlagForge SDK streams full snapshots instead of patches because a full snapshot is self-healing. A client that missed an event or reconnected will be fully up to date after the next snapshot, eliminating the need for sequence tracking or a \"I missed something, resend\" protocol [1].",
+      "timings_ms": {
+        "embed": 24.1,
+        "search": 10.6,
+        "rerank": 737.4,
+        "first_token": null,
+        "answer": 3.9,
+        "total": 776.1
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "flagforge-03",
+      "kind": "identifier",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 2,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "A FlagForge instance learns that a flag was changed on another instance through PostgreSQL `LISTEN`/`NOTIFY` [3]. When a flag is changed, the transaction that writes it also calls `pg_notify('flag_changes', '<environment>')`, and every FlagForge instance keeps a connection that `LISTEN`s on that channel to receive notifications [2].",
+      "timings_ms": {
+        "embed": 22.3,
+        "search": 10.5,
+        "rerank": 678.9,
+        "first_token": null,
+        "answer": 4.1,
+        "total": 715.9
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "flagforge-04",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "FlagForge stores a flag's targeting rules and fallthrough as a single JSONB document in the `flag_settings` row [1].",
+      "timings_ms": {
+        "embed": 21.9,
+        "search": 10.2,
+        "rerank": 699.7,
+        "first_token": null,
+        "answer": 5.9,
+        "total": 737.9
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "flagforge-05",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The FlagForge evaluation logic is a public package rather than code under `internal/` to ensure that the server's evaluate endpoint and the Go SDK both call the same logic, preventing them from giving different answers for the same user [1]. This approach avoids the risk of having two copies of the rules that could drift apart [1].",
+      "timings_ms": {
+        "embed": 29.6,
+        "search": 18.2,
+        "rerank": 743.7,
+        "first_token": null,
+        "answer": 5.0,
+        "total": 796.8
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "flagforge-06",
+      "kind": "number",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 2,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The `client.Bool` in the FlagForge Go SDK answers in about 31 ns, whereas asking the same question over HTTP to a server on the same machine takes 77 to 97 µs [1][2].",
+      "timings_ms": {
+        "embed": 26.9,
+        "search": 17.2,
+        "rerank": 762.5,
+        "first_token": null,
+        "answer": 7.1,
+        "total": 813.9
+      },
+      "points": [
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "flagforge-07",
+      "kind": "number",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The propagation time for a flag change on one FlagForge instance to reach an SDK connected to another instance is measured as the time from when the `PUT` is sent, including the request itself. The result shows that 100 changes made on instance A until an SDK connected to instance B returns the new value takes p50 2.8 to 3.9 ms, p95 3.7 to 5.1 ms, and the slowest 4.1 to 6.1 ms [1].",
+      "timings_ms": {
+        "embed": 35.6,
+        "search": 18.8,
+        "rerank": 694.7,
+        "first_token": null,
+        "answer": 6315.5,
+        "total": 7064.8
+      },
+      "points": [
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "quorumkv-01",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "QuorumKV uses Linearizable reads with ReadIndex, so a leader cut off from the majority never answers with old data [3].",
+      "timings_ms": {
+        "embed": 31.7,
+        "search": 10.8,
+        "rerank": 757.2,
+        "first_token": null,
+        "answer": 2224.5,
+        "total": 3024.4
+      },
+      "points": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "unsupported": [
+        "A leader serves reads only after it has committed an entry of its own term, otherwise 503 Leader not ready",
+        "A read is confirmed when a majority has echoed a read id at least as large as its own",
+        "Followers redirect reads to the leader"
+      ],
+      "judge_error": null
+    },
+    {
+      "question_id": "quorumkv-02",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The QuorumKV Raft core knows nothing about clocks or the network to ensure consistent behavior across tests, the simulator, and the server, avoiding issues caused by specific orderings of timeouts, lost messages, and crashes [2].",
+      "timings_ms": {
+        "embed": 29.1,
+        "search": 10.9,
+        "rerank": 655.3,
+        "first_token": null,
+        "answer": 2677.3,
+        "total": 3372.8
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "quorumkv-03",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "QuorumKV ensures that the state file is written to `state.tmp`, fsynced, and then renamed over `state`, so a crash leaves either the old or the new file, never half of one [1]. For the log file, every append is fsynced before the node sends the messages of the same `Ready`, ensuring that the log is not left in an incomplete state in case of a crash [1].",
+      "timings_ms": {
+        "embed": 31.7,
+        "search": 12.5,
+        "rerank": 671.4,
+        "first_token": null,
+        "answer": 4946.7,
+        "total": 5662.4
+      },
+      "points": [
+        true,
+        true,
+        false
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "quorumkv-04",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The client can safely retry the write since `PUT` and `DELETE` are idempotent [1].",
+      "timings_ms": {
+        "embed": 36.7,
+        "search": 18.0,
+        "rerank": 664.9,
+        "first_token": null,
+        "answer": 2188.7,
+        "total": 2908.4
+      },
+      "points": [
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "quorumkv-05",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "QuorumKV returns `503` when two of its three nodes are down, ensuring never a wrong answer [1].",
+      "timings_ms": {
+        "embed": 27.7,
+        "search": 8.7,
+        "rerank": 680.3,
+        "first_token": null,
+        "answer": 2240.1,
+        "total": 2956.9
+      },
+      "points": [
+        true,
+        false
+      ],
+      "unsupported": [
+        "QuorumKV returns `503` when two of its three nodes are down, ensuring never a wrong answer [1]"
+      ],
+      "judge_error": null
+    },
+    {
+      "question_id": "quorumkv-06",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "QuorumKV does not include an increment command because it does not handle non-idempotent commands such as \"increment\" [1]. Retrying such commands after \"Outcome unknown\" could apply them twice, which would require client IDs and sequence numbers to prevent duplicates.",
+      "timings_ms": {
+        "embed": 31.3,
+        "search": 8.4,
+        "rerank": 704.7,
+        "first_token": null,
+        "answer": 3502.0,
+        "total": 4246.5
+      },
+      "points": [
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "planboard-01",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The layers that keep one Planboard tenant from reading another tenant's data are:\n\n1. EF Core global query filter [2]\n2. PostgreSQL row-level security [2]\n3. Composite foreign keys [2]\n4. Connection interceptor [2]\n5. Subscription check [2]",
+      "timings_ms": {
+        "embed": 31.6,
+        "search": 17.4,
+        "rerank": 771.0,
+        "first_token": null,
+        "answer": 3609.6,
+        "total": 4429.6
+      },
+      "points": [
+        true,
+        true,
+        false,
+        true
+      ],
+      "unsupported": [
+        "Subscription check [2]"
+      ],
+      "judge_error": null
+    },
+    {
+      "question_id": "planboard-02",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "Planboard added row-level security as a second lock to enforce tenant isolation, ensuring that even if the EF Core query filter is bypassed, the PostgreSQL row-level security still scopes the queries and protects against unauthorized access [4].",
+      "timings_ms": {
+        "embed": 29.8,
+        "search": 12.1,
+        "rerank": 732.0,
+        "first_token": null,
+        "answer": 3339.1,
+        "total": 4113.1
+      },
+      "points": [
+        true,
+        true,
+        false
+      ],
+      "unsupported": [
+        "Planboard added row-level security as a second lock to enforce tenant isolation, ensuring that even if the EF Core query filter is bypassed, the PostgreSQL row-level security still scopes the queries and protects against unauthorized access"
+      ],
+      "judge_error": null
+    },
+    {
+      "question_id": "planboard-03",
+      "kind": "number",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "Before using DataLoaders, the query needed 632 SQL commands [1]. After implementing DataLoaders, it reduced to 3 SQL commands [1].",
+      "timings_ms": {
+        "embed": 36.1,
+        "search": 15.6,
+        "rerank": 735.2,
+        "first_token": null,
+        "answer": 2530.7,
+        "total": 3317.7
+      },
+      "points": [
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "planboard-04",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The limits on execution depth (maximum 8 levels) and field cost (maximum 10,000) stop a client from sending a very expensive GraphQL query to Planboard [4].",
+      "timings_ms": {
+        "embed": 30.3,
+        "search": 15.7,
+        "rerank": 734.3,
+        "first_token": null,
+        "answer": 2956.0,
+        "total": 3736.4
+      },
+      "points": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "unsupported": [
+        "Page sizes are capped at 50"
+      ],
+      "judge_error": null
+    },
+    {
+      "question_id": "planboard-05",
+      "kind": "identifier",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The client sends the API token in the `connection_init` payload as a Bearer token, specifically in the `authorization` field with the format `Bearer <token>` [4].",
+      "timings_ms": {
+        "embed": 30.8,
+        "search": 16.2,
+        "rerank": 683.5,
+        "first_token": null,
+        "answer": 3135.8,
+        "total": 3866.5
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "planboard-06",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 2,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "Planboard exposes a GraphQL API instead of REST endpoints to handle nested project data efficiently, allowing different screens to request different slices of the data without returning large payloads or adding many endpoints [2]. Additionally, GraphQL provides more flexibility and better support for complex queries and real-time updates through subscriptions [4].",
+      "timings_ms": {
+        "embed": 27.3,
+        "search": 10.4,
+        "rerank": 776.3,
+        "first_token": null,
+        "answer": 3809.3,
+        "total": 4623.4
+      },
+      "points": [
+        true,
+        true,
+        false
+      ],
+      "unsupported": [
+        "Additionally, GraphQL provides more flexibility and better support for complex queries and real-time updates through subscriptions [4]"
+      ],
+      "judge_error": null
+    },
+    {
+      "question_id": "switchyard-01",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 2,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "Switchyard enforces a key's daily token budget by first estimating the token count based on the prompt length and the `max_tokens` parameter. This estimate is reserved using a Lua script in Redis, which ensures that concurrent requests do not exceed the daily budget [1]. When the request completes, the actual token count is compared to the estimate, and the difference is settled back into the budget [3]. If the real count exceeds the budget, the request is denied with a `429 tokens_per_day` error [1].",
+      "timings_ms": {
+        "embed": 27.6,
+        "search": 11.5,
+        "rerank": 789.3,
+        "first_token": null,
+        "answer": 5845.2,
+        "total": 6673.8
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "switchyard-02",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 2,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "Switchyard moves a request to the next target when the current target fails, such as due to a connection issue, timeout, `5xx`, `429`, invalid answer, or a stream breaking before the first token [1]. It does not move the request to the next target once a stream has sent text, as a failure at this point ends the stream with an error event and `[DONE]`, and another model would not continue the sentence [4]. Additionally, if a target is skipped due to a circuit breaker (after 5 consecutive failures), it is not used until the breaker is closed [4].",
+      "timings_ms": {
+        "embed": 32.1,
+        "search": 9.1,
+        "rerank": 804.1,
+        "first_token": null,
+        "answer": 6527.4,
+        "total": 7372.8
+      },
+      "points": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "unsupported": [
+        "Additionally, if a target is skipped due to a circuit breaker (after 5 consecutive failures), it is not used until the breaker is closed [4]"
+      ],
+      "judge_error": null
+    },
+    {
+      "question_id": "switchyard-03",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 3,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "Switchyard's semantic cache decides a new question matches a stored one by comparing their embeddings using cosine distance. If the distance is at most `SWITCHYARD_SEMANTIC_CACHE_MAX_DISTANCE`, it is considered a match [2]. The exact cache is checked first, and if there's an exact miss, the question is embedded and searched in PostgreSQL using the HNSW index [4]. The stored question and answer must be semantically similar enough to be considered a match [5].",
+      "timings_ms": {
+        "embed": 35.9,
+        "search": 17.9,
+        "rerank": 869.1,
+        "first_token": null,
+        "answer": 5543.4,
+        "total": 6466.5
+      },
+      "points": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "switchyard-04",
+      "kind": "identifier",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The exact cache entry is kept under the key `sy:cache:{key_id}:{sha256}` and is stored for an hour (`SWITCHYARD_CACHE_TTL_SECONDS`) [1].",
+      "timings_ms": {
+        "embed": 30.5,
+        "search": 11.3,
+        "rerank": 797.2,
+        "first_token": null,
+        "answer": 3497.8,
+        "total": 4336.9
+      },
+      "points": [
+        true,
+        true,
+        false
+      ],
+      "unsupported": [
+        "Only requests with temperature 0 are cached"
+      ],
+      "judge_error": null
+    },
+    {
+      "question_id": "switchyard-05",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "The decision to use Python and FastAPI for Switchyard was made because a gateway mostly waits on providers, Redis, and PostgreSQL, and one process can hold thousands of waiting requests [1]. This design choice allows for efficient handling of concurrent requests and scalability.",
+      "timings_ms": {
+        "embed": 35.8,
+        "search": 17.7,
+        "rerank": 762.7,
+        "first_token": null,
+        "answer": 3670.4,
+        "total": 4486.8
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "switchyard-06",
+      "kind": "concept",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 2,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "Switchyard makes rerank scores from different servers comparable by ensuring all scores are scaled between 0 and 1. The gateway applies the sigmoid function to the raw logit scores returned by servers, converting them into probabilities. This standardization allows clients to consistently interpret scores regardless of the server's output scale [1][3].",
+      "timings_ms": {
+        "embed": 32.8,
+        "search": 12.4,
+        "rerank": 785.9,
+        "first_token": null,
+        "answer": 3912.7,
+        "total": 4743.9
+      },
+      "points": [
+        true,
+        false,
+        true
+      ],
+      "unsupported": [
+        "So a client's threshold means the same whichever target answered, also after a fallback"
+      ],
+      "judge_error": null
+    },
+    {
+      "question_id": "switchyard-07",
+      "kind": "identifier",
+      "answerable": true,
+      "search_answerable": true,
+      "answered": true,
+      "grounded": true,
+      "citations": 1,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "Switchyard counts requests per minute using a counter per key and clock minute, stored as `sy:rpm:{key}:{minute}` with an expiration of 120 seconds, managed within a `MULTI` transaction [1]. When the limit is exceeded, the client receives a `429 requests_per_minute` status, along with a `retry-after` header indicating the seconds until the next minute [1].",
+      "timings_ms": {
+        "embed": 37.2,
+        "search": 18.3,
+        "rerank": 872.4,
+        "first_token": null,
+        "answer": 4974.7,
+        "total": 5902.8
+      },
+      "points": [
+        true,
+        true,
+        true
+      ],
+      "unsupported": [],
+      "judge_error": null
+    },
+    {
+      "question_id": "unanswerable-01",
+      "kind": "unanswerable",
+      "answerable": false,
+      "search_answerable": false,
+      "answered": false,
+      "grounded": false,
+      "citations": 0,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": null,
+      "answer": "I could not find this in the documents.",
+      "timings_ms": {
+        "embed": 27.3,
+        "search": 8.9,
+        "rerank": 568.1,
+        "first_token": null,
+        "answer": 0.0,
+        "total": 604.4
+      },
+      "points": null,
+      "unsupported": null,
+      "judge_error": null
+    },
+    {
+      "question_id": "unanswerable-02",
+      "kind": "unanswerable",
+      "answerable": false,
+      "search_answerable": false,
+      "answered": false,
+      "grounded": false,
+      "citations": 0,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": null,
+      "answer": "I could not find this in the documents.",
+      "timings_ms": {
+        "embed": 23.8,
+        "search": 8.4,
+        "rerank": 609.6,
+        "first_token": null,
+        "answer": 0.0,
+        "total": 641.8
+      },
+      "points": null,
+      "unsupported": null,
+      "judge_error": null
+    },
+    {
+      "question_id": "unanswerable-03",
+      "kind": "unanswerable",
+      "answerable": false,
+      "search_answerable": false,
+      "answered": false,
+      "grounded": false,
+      "citations": 0,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": null,
+      "answer": "I could not find this in the documents.",
+      "timings_ms": {
+        "embed": 23.8,
+        "search": 11.4,
+        "rerank": 722.0,
+        "first_token": null,
+        "answer": 0.0,
+        "total": 757.3
+      },
+      "points": null,
+      "unsupported": null,
+      "judge_error": null
+    },
+    {
+      "question_id": "unanswerable-04",
+      "kind": "unanswerable",
+      "answerable": false,
+      "search_answerable": false,
+      "answered": false,
+      "grounded": false,
+      "citations": 0,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": null,
+      "answer": "I could not find this in the documents.",
+      "timings_ms": {
+        "embed": 24.9,
+        "search": 13.4,
+        "rerank": 682.8,
+        "first_token": null,
+        "answer": 0.0,
+        "total": 721.2
+      },
+      "points": null,
+      "unsupported": null,
+      "judge_error": null
+    },
+    {
+      "question_id": "unanswerable-05",
+      "kind": "unanswerable",
+      "answerable": false,
+      "search_answerable": true,
+      "answered": false,
+      "grounded": false,
+      "citations": 0,
+      "dropped_citations": 0,
+      "reranked": true,
+      "chat_model": "qwen3:8b",
+      "answer": "I could not find this in the documents.",
+      "timings_ms": {
+        "embed": 23.2,
+        "search": 13.4,
+        "rerank": 673.6,
+        "first_token": null,
+        "answer": 1637.1,
+        "total": 2347.4
+      },
+      "points": null,
+      "unsupported": null,
+      "judge_error": null
+    }
+  ]
+}

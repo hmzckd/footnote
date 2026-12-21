@@ -77,19 +77,17 @@ async def test_top_k_limits_the_results(api: AsyncClient, worker: Worker) -> Non
     assert [hit["filename"] for hit in hits] == ["deploy.md"]
 
 
-async def test_the_question_is_embedded_with_the_instruction(
+async def test_the_question_is_embedded_as_asked_by_default(
     api: AsyncClient, worker: Worker, fake: FakeOpenAI
 ) -> None:
     key = await ready_collection(api, worker, "portfolio")
 
     await search(api, key, question="  How are orders locked?  ")
 
-    assert fake.requests[-1]["input"] == [
-        "Instruct: Given a question, retrieve passages that answer it\nQuery:How are orders locked?"
-    ]
+    assert fake.requests[-1]["input"] == ["How are orders locked?"]
 
 
-async def test_the_instruction_can_be_turned_off(
+async def test_an_instruction_can_be_put_before_the_question(
     api: AsyncClient,
     worker: Worker,
     fake: FakeOpenAI,
@@ -97,12 +95,13 @@ async def test_the_instruction_can_be_turned_off(
     embedder: SwitchyardClient,
 ) -> None:
     key = await ready_collection(api, worker, "portfolio")
-    settings = database_settings.model_copy(update={"query_instruction": ""})
+    instruction = "Given a question, retrieve passages that answer it"
+    settings = database_settings.model_copy(update={"query_instruction": instruction})
 
-    async with client_for(settings, embedder) as plain:
-        await search(plain, key, question="How are orders locked?")
+    async with client_for(settings, embedder) as instructed:
+        await search(instructed, key, question="How are orders locked?")
 
-    assert fake.requests[-1]["input"] == ["How are orders locked?"]
+    assert fake.requests[-1]["input"] == [f"Instruct: {instruction}\nQuery:How are orders locked?"]
 
 
 @pytest.mark.parametrize(
