@@ -8,14 +8,17 @@ from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from footnote.answer.prompt import NOT_FOUND
+from footnote.answer.prompt import NOT_FOUND, REMINDER
 from footnote.app import create_app
 from footnote.config import Settings
 from footnote.db.models import QueryRecord
 from footnote.db.session import session_factory
 from footnote.metrics import ApiMetrics
+from footnote.models.chat import SwitchyardChat
+from footnote.models.rerank import SwitchyardReranker
+from footnote.models.switchyard import SwitchyardClient
 from footnote.worker.worker import Worker
-from tests.database.conftest import bearer
+from tests.database.conftest import bearer, client_for
 from tests.database.test_query_api import LOCKED, UNRELATED
 from tests.database.test_search_api import ready_collection
 from tests.support.fake_openai import FakeOpenAI
@@ -80,6 +83,34 @@ async def test_sources_come_first_then_the_words_then_the_summary(
     request = fake.chat_requests[0]
     assert request["stream"] is True
     assert request["stream_options"] == {"include_usage": True}
+
+
+async def test_a_streamed_answer_repeats_the_rules_after_the_sources(
+    api: AsyncClient, worker: Worker, fake: FakeOpenAI
+) -> None:
+    key = await ready_collection(api, worker, "portfolio")
+
+    await stream(api, key, LOCKED)
+
+    assert fake.user_prompt().endswith(f"</source>\n\n{REMINDER}\n\nQuestion: {LOCKED}")
+
+
+async def test_a_streamed_answer_follows_the_repeat_rules_setting(
+    database_settings: Settings,
+    api: AsyncClient,
+    worker: Worker,
+    fake: FakeOpenAI,
+    embedder: SwitchyardClient,
+    reranker: SwitchyardReranker,
+    chat: SwitchyardChat,
+) -> None:
+    key = await ready_collection(api, worker, "portfolio")
+    settings = database_settings.model_copy(update={"answer_repeat_rules": False})
+
+    async with client_for(settings, embedder, reranker, chat) as client:
+        await stream(client, key, LOCKED)
+
+    assert fake.user_prompt().endswith(f"</source>\n\nQuestion: {LOCKED}")
 
 
 async def test_citations_are_checked_when_the_stream_ends(
