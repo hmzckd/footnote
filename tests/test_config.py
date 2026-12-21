@@ -100,6 +100,16 @@ def test_the_question_is_embedded_without_an_instruction_by_default() -> None:
     assert Settings(_env_file=None).query_instruction == ""
 
 
+def test_the_rules_are_repeated_after_the_sources_unless_turned_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert Settings(_env_file=None).answering().repeat_rules is True
+
+    monkeypatch.setenv("FOOTNOTE_ANSWER_REPEAT_RULES", "false")
+
+    assert Settings(_env_file=None).answering().repeat_rules is False
+
+
 def test_the_worker_serves_metrics_on_8711_unless_turned_off() -> None:
     assert Settings(_env_file=None).worker_metrics_port == 8711
     assert Settings(_env_file=None, worker_metrics_port=0).worker_metrics_port == 0

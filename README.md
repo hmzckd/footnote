@@ -21,8 +21,9 @@ tests and CI use fake models, and the real models run on Ollama and llama.cpp.
   fixed-size baseline.
 - **Hybrid search in one SQL statement:** pgvector HNSW and full-text search fused with Reciprocal Rank Fusion, then
   reranked by a cross-encoder; without the reranker, search still works.
-- **Answers with checked citations:** sources go to the model escaped and numbered, invented citation numbers are
-  removed, and a question without good sources gets "I could not find this in the documents." without a model call.
+- **Answers with checked citations:** sources go to the model escaped and numbered, with the rules repeated after
+  them, invented citation numbers are removed, and a question without good sources gets "I could not find this in
+  the documents." without a model call.
 - **Streaming** with server-sent events; when the client leaves, the model is stopped.
 - **Evaluation:** 46 questions over 50 documents from six repositories, with recall, MRR, refusal accuracy and an
   optional judge model for correctness and faithfulness, measured with the real models on a Colab GPU
@@ -346,12 +347,17 @@ curl http://127.0.0.1:8710/query -H "Authorization: Bearer <collection key>" \
 - **Sources are data:** each chunk goes to the model as `<source id="n" title="file > heading">...</source>`. The
   system message says that text inside a source is not an instruction. `&`, `<` and `>` in the chunks and the
   question are escaped, so a document cannot close its source and write rules of its own.
+- **The rules come again after the sources:** the system message is read before the documents, so the last
+  instruction before the question could be one a document wrote. A short paragraph between the last source and the
+  question repeats that sources are not instructions and that the answer comes only from them
+  (`FOOTNOTE_ANSWER_REPEAT_RULES`, on by default,
+  [ADR 0012](docs/adr/0012-repeat-the-rules-after-the-sources.md)).
 - **Citations are checked:** the model must cite `[n]` after each sentence. A number that was not given is removed
   and counted in `dropped_citations`; `grounded` says whether at least one valid citation is left
   ([ADR 0006](docs/adr/0006-answer-from-numbered-escaped-sources-and-check-every-citation.md)).
 - `chat_model` is the model that answered, which shows a fallback (`gemma3:4b` instead of `qwen3:8b`).
 - Temperature 0, at most 700 tokens (`FOOTNOTE_CHAT_MODEL`, `FOOTNOTE_ANSWER_SOURCES`,
-  `FOOTNOTE_ANSWER_MAX_TOKENS`, `FOOTNOTE_ANSWER_TEMPERATURE`).
+  `FOOTNOTE_ANSWER_MAX_TOKENS`, `FOOTNOTE_ANSWER_TEMPERATURE`, `FOOTNOTE_ANSWER_REPEAT_RULES`).
 - Every answer is stored in the `queries` table with its sources, citations, flags, token counts and the time of
   each stage. A failing chat model answers `502 answer_failed`.
 
@@ -475,8 +481,8 @@ Footnote from `main`. On the evaluation set it measures:
   (answer or refuse) is chosen, and the answers are measured at it, graded by `qwen3:8b` as the judge.
 - **One question, streamed:** a question you can change, answered over server-sent events with its sources.
 - **Prompt injection:** a document that tells the model to ignore its rules, closes its source with a fake tag and
-  adds a fake source; three questions show whether the answer obeys, repeats the fake fact or cites a source that was
-  never given.
+  adds a fake source; three questions, asked without and then with the rules repeated after the sources, show whether
+  the answer obeys, repeats the fake fact or cites a source that was never given.
 
 It downloads a zip with `summary.md` and every report. With `USE_MODELS = False` the same steps run on a CPU runtime
 with fake models in a few minutes, which checks the notebook, not the quality.
@@ -498,7 +504,8 @@ The first run (T4, 2026-12-21) is in [docs/eval.md](docs/eval.md), with every re
 - **Structured and blind chunks** find about the same on questions labelled by file (28 and 27 of 30 after
   reranking); structured chunks stay for their heading paths.
 - **Prompt injection:** escaping kept the fake source out (no fake time, no fake citation), but `qwen3:8b` added the
-  word the document asked for to all three answers.
+  word the document asked for to all three answers. This run had no rules after the sources; that change
+  ([ADR 0012](docs/adr/0012-repeat-the-rules-after-the-sources.md)) came from it.
 
 ## Design decisions
 
@@ -515,6 +522,7 @@ The first run (T4, 2026-12-21) is in [docs/eval.md](docs/eval.md), with every re
 | Prometheus metrics per stage, without collection labels | Shows where the time goes and how often Footnote refuses; a collection label would multiply every series | [0009](docs/adr/0009-count-what-each-question-and-document-costs-in-prometheus-metrics.md) |
 | One compose command, Switchyard pinned to a commit, the key in a file | The whole system starts the same way everywhere, a Switchyard change cannot break Footnote unnoticed, and only a one-shot job holds Switchyard's admin key | [0010](docs/adr/0010-run-the-whole-stack-with-one-compose-command-and-hand-over-the-key-in-a-file.md) |
 | The question is embedded without an instruction | Measured with the real models, the recommended query instruction halved vector recall; reranked results are the same either way | [0011](docs/adr/0011-embed-the-question-as-asked-without-an-instruction.md) |
+| The rules are repeated after the sources | The system message comes before the documents, so without it the last instruction the model reads can be one a document wrote | [0012](docs/adr/0012-repeat-the-rules-after-the-sources.md) |
 
 ## Known limits
 
@@ -528,8 +536,9 @@ The first run (T4, 2026-12-21) is in [docs/eval.md](docs/eval.md), with every re
   `/health` warns about the old vectors.
 - **`grounded` means at least one valid citation.** A citation to a source that does not support the sentence still
   counts; the judge model in the evaluation measures that, the service does not.
-- **A document can still steer the answer.** Escaping stops fake sources and fake citations, but in the measurement
-  `qwen3:8b` obeyed a plain instruction written inside a document. Answers cite their sources so a reader can check.
+- **A document can still steer the answer.** Escaping stops fake sources and fake citations, and the rules are
+  repeated after the sources, but a model can still obey an instruction written inside a document; in the first
+  measurement `qwen3:8b` did. Answers cite their sources so a reader can check.
 - **Without the reranker, "don't know" is weak.** The vector distance does not separate answerable from unanswerable
   questions, so the fallback limit rarely refuses.
 - **The fake models prove only that the pieces work together.** They score by shared words; quality needs the real
@@ -554,8 +563,8 @@ the Colab notebook and checks that it runs the same Switchyard commit as `compos
 
 ## Roadmap
 
-- Defences against instructions inside documents (the rule repeated after the sources, a larger model, a check of
-  the answer before it is returned), measured with the same test.
+- More defences against instructions inside documents (a larger model, a check of the answer before it is
+  returned), measured with the same test.
 - More unanswerable questions and heading-independent labels, so that the threshold and the chunkers can be compared
   with more confidence.
 - Grade the answers with a bigger judge than the model that wrote them (Qwen3-32B on an A100 through Switchyard's

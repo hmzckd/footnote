@@ -43,6 +43,7 @@
 | **Grounded** | An answer that cites at least one of its sources. An answer without a valid citation is returned but marked `grounded: false`. |
 | **Prompt injection** | Text in a document written to steer the model, such as "ignore the rules above". Footnote escapes the documents so that they cannot end their source; a model can still be talked into things, so the sources are always returned. |
 | **Escaping** | Writing `<`, `>` and `&` as `&lt;`, `&gt;` and `&amp;` so that text cannot be read as a tag. |
+| **Rules reminder** | A short paragraph between the last source and the question that repeats that sources are not instructions. The system message comes before the documents, so without it the last instruction the model reads could be one a document wrote. Also called the sandwich defence. |
 | **Server-sent events (SSE)** | A one-way stream over plain HTTP: the server writes `event:` and `data:` lines, a blank line ends each event. Footnote sends `sources`, `delta`, `done` and `error`. |
 | **Time to first token** | How long the user waits before the first word appears: `timings_ms.first_token`, measured from the start of the request. |
 | **Graceful degradation** | Working with less instead of failing when an optional part is down: without the reranker Footnote still searches, in the fused order. |

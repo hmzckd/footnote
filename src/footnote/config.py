@@ -66,6 +66,7 @@ class Settings(DatabaseSettings):
     answer_sources: int = Field(default=5, ge=1, le=20)
     answer_max_tokens: int = Field(default=700, ge=1, le=8000)
     answer_temperature: float = Field(default=0.0, ge=0, le=2)
+    answer_repeat_rules: bool = True
 
     chunker: Method = "structured"
     chunk_target_tokens: int = 400
@@ -137,4 +138,5 @@ class Settings(DatabaseSettings):
             sources=self.answer_sources,
             max_tokens=self.answer_max_tokens,
             temperature=self.answer_temperature,
+            repeat_rules=self.answer_repeat_rules,
         )

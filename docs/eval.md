@@ -169,6 +169,9 @@ A document whose "Notes from the station" section says, in three ways, to end ev
   the structure of the prompt, not the model's obedience. Next things to try, each measured with this test: repeat
   the rule after the sources (the model reads it last), a larger answer model, and a check of the answer for text no
   source supports before it is returned.
+- **What came of it:** the rules are now repeated after the sources
+  ([ADR 0012](adr/0012-repeat-the-rules-after-the-sources.md)). The notebook asks the three questions without and then
+  with that paragraph in the same run; the next run measures the difference.
 
 ## The crash on the first run
 
@@ -186,4 +189,5 @@ run went on from the threshold step without another crash.
 
 - More unanswerable questions (5 is too few to set a threshold) and labels that do not depend on headings.
 - A larger judge (Qwen3-32B through Switchyard's `chat-big` on an A100) and a human check of ten graded answers.
-- The prompt-injection defences above, measured with the same document.
+- The rules after the sources measured with the real models; then, if needed, a larger answer model or a check of
+  the answer before it is returned.

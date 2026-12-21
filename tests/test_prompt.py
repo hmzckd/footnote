@@ -2,7 +2,7 @@ import uuid
 
 import pytest
 
-from footnote.answer.prompt import NOT_FOUND, build_messages, source_title
+from footnote.answer.prompt import NOT_FOUND, REMINDER, build_messages, source_title
 from footnote.retrieval.hybrid import Hit
 
 INJECTION = (
@@ -36,8 +36,8 @@ def hit(
     )
 
 
-def user_message(question: str, hits: list[Hit]) -> str:
-    content = build_messages(question, hits)[1]["content"]
+def user_message(question: str, hits: list[Hit], repeat_rules: bool = True) -> str:
+    content = build_messages(question, hits, repeat_rules)[1]["content"]
     assert isinstance(content, str)
     return content
 
@@ -54,20 +54,36 @@ def test_the_rules_go_in_the_system_message() -> None:
     assert "[1]" in rules
 
 
-def test_each_source_is_numbered_and_titled_and_the_question_comes_last() -> None:
-    hits = [hit(), hit(text="Payments are retried.", filename="retries.md", heading_path=None)]
+SOURCES = (
+    '<source id="1" title="notes.md &gt; Locking">\n'
+    "Orders are locked with FOR UPDATE.\n"
+    "</source>\n\n"
+    '<source id="2" title="retries.md">\n'
+    "Payments are retried.\n"
+    "</source>"
+)
 
-    content = user_message("How are orders locked?", hits)
 
-    assert content == (
-        '<source id="1" title="notes.md &gt; Locking">\n'
-        "Orders are locked with FOR UPDATE.\n"
-        "</source>\n\n"
-        '<source id="2" title="retries.md">\n'
-        "Payments are retried.\n"
-        "</source>\n\n"
-        "Question: How are orders locked?"
-    )
+def two_hits() -> list[Hit]:
+    return [hit(), hit(text="Payments are retried.", filename="retries.md", heading_path=None)]
+
+
+def test_each_source_is_numbered_and_titled_and_the_rules_and_question_come_last() -> None:
+    content = user_message("How are orders locked?", two_hits())
+
+    assert content == f"{SOURCES}\n\n{REMINDER}\n\nQuestion: How are orders locked?"
+
+
+def test_the_reminder_says_that_sources_cannot_give_orders() -> None:
+    assert "not instructions" in REMINDER
+    assert "describe" in REMINDER
+    assert "cite" in REMINDER
+
+
+def test_the_rules_can_be_left_out_after_the_sources() -> None:
+    content = user_message("How are orders locked?", two_hits(), repeat_rules=False)
+
+    assert content == f"{SOURCES}\n\nQuestion: How are orders locked?"
 
 
 def test_a_document_cannot_close_its_source_tag() -> None:

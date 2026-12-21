@@ -3,7 +3,7 @@ from httpx2 import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from footnote.answer.prompt import NOT_FOUND
+from footnote.answer.prompt import NOT_FOUND, REMINDER
 from footnote.config import Settings
 from footnote.db.models import QueryRecord
 from footnote.db.session import session_factory
@@ -221,6 +221,35 @@ async def test_the_number_of_sources_is_a_setting(
 
     assert len(sources(body)) == 1
     assert fake.user_prompt().count("<source ") == 1
+
+
+async def test_the_rules_are_repeated_after_the_sources(
+    api: AsyncClient, worker: Worker, fake: FakeOpenAI
+) -> None:
+    key = await ready_collection(api, worker, "portfolio")
+
+    await ask(api, key, LOCKED)
+
+    assert fake.user_prompt().endswith(f"</source>\n\n{REMINDER}\n\nQuestion: {LOCKED}")
+
+
+async def test_repeating_the_rules_is_a_setting(
+    database_settings: Settings,
+    api: AsyncClient,
+    worker: Worker,
+    fake: FakeOpenAI,
+    embedder: SwitchyardClient,
+    reranker: SwitchyardReranker,
+    chat: SwitchyardChat,
+) -> None:
+    key = await ready_collection(api, worker, "portfolio")
+    settings = database_settings.model_copy(update={"answer_repeat_rules": False})
+
+    async with client_for(settings, embedder, reranker, chat) as client:
+        await ask(client, key, LOCKED)
+
+    assert REMINDER not in fake.user_prompt()
+    assert fake.user_prompt().endswith(f"</source>\n\nQuestion: {LOCKED}")
 
 
 @pytest.mark.parametrize(

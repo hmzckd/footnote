@@ -22,6 +22,7 @@ class AnswerOptions:
     sources: int = 5
     max_tokens: int = 700
     temperature: float = 0.0
+    repeat_rules: bool = True
 
 
 @dataclass(frozen=True)
@@ -61,7 +62,7 @@ class Answerer:
         if draft.found.answerable:
             try:
                 completion = await self.chat.complete(
-                    build_messages(draft.question, draft.sources),
+                    build_messages(draft.question, draft.sources, self.options.repeat_rules),
                     self.options.max_tokens,
                     self.options.temperature,
                 )
@@ -75,7 +76,7 @@ class Answerer:
             yield Delta(NOT_FOUND)
             yield await self.finish(draft, None, asked, first_token=None)
             return
-        messages = build_messages(draft.question, draft.sources)
+        messages = build_messages(draft.question, draft.sources, self.options.repeat_rules)
         first_token = None
         completion = None
         try:
